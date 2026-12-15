@@ -1,0 +1,145 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin · Điểm danh trực tiếp — Xe Ghép VAT</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#BE123C',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#9F1239',
+        'primary-container': '#FFF1F2',
+        'on-primary-container': '#9F1239',
+        'rose-border': '#FECDD3',
+        'surface': '#FFFFFF',
+        'on-surface': '#18181B',
+        'on-surface-variant': '#6E6E77',
+        'placeholder': '#A1A1AA',
+        'surface-container': '#F4F4F5',
+        'outline': '#E4E4E7',
+        'outline-variant': '#F4F4F5',
+        'success': '#16A34A',
+        'on-success': '#272727',
+        'success-soft': '#F0FDF4',
+        'on-success-soft': '#15803D',
+        'warning': '#D97706',
+        'on-warning': '#2A2A2A',
+        'warning-soft': '#FFFBEB',
+        'on-warning-soft': '#B45309',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Be Vietnam Pro"', 'sans-serif'],
+        'headline': ['"Be Vietnam Pro"', 'sans-serif'],
+        'body': ['"Be Vietnam Pro"', 'sans-serif'],
+        'label': ['"Be Vietnam Pro"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', fontWeight: '600' }],
+        'headline-sm': ['17px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '22px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@300,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; font-variation-settings: 'FILL' 0, 'wght' 300; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col bg-surface pb-20" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="sticky top-0 z-30 bg-surface border-b border-outline-variant px-page-margin h-16 flex items-center justify-between">
+      <h1 class="font-headline text-headline-md text-on-surface">Điểm danh trực tiếp</h1>
+    </header>
+
+    <main class="flex-1 px-page-margin py-gutter-md flex flex-col gap-gutter-md">
+      <select class="h-12 px-gutter-md rounded-md border border-outline bg-surface font-label text-label-md">
+        <option>09/01 · Chiều đi · Ca sáng 09:00</option>
+      </select>
+
+      <div class="rounded-lg border border-outline bg-surface p-gutter-md flex flex-col gap-gutter-xs">
+        <div class="flex justify-between text-label-md">
+          <span>Tổng tiến độ</span>
+          <span class="text-primary tabular-nums">2.840 / 3.120 khách</span>
+        </div>
+        <div class="h-2.5 rounded-full bg-rose-border overflow-hidden"><div class="h-full bg-primary rounded-full" style="width: 91%"></div></div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-gutter-sm">
+        <div class="rounded-lg border border-outline bg-success-soft p-gutter-md flex flex-col gap-gutter-xs">
+          <div class="flex justify-between items-center">
+            <span class="font-headline text-headline-sm text-on-surface tabular-nums">30F-678.90</span>
+            <span class="font-label text-label-md text-on-success-soft tabular-nums">45/45 · Đủ khách</span>
+          </div>
+          <p class="text-body-sm text-on-surface-variant">Cổng ĐH Quốc Gia</p>
+          <div class="h-2 rounded-full bg-surface"><div class="h-full bg-success rounded-full" style="width: 100%"></div></div>
+        </div>
+
+        <div class="rounded-lg border border-outline bg-warning-soft p-gutter-md flex flex-col gap-gutter-xs">
+          <div class="flex justify-between items-center">
+            <span class="font-headline text-headline-sm text-on-surface tabular-nums">29B-123.45</span>
+            <span class="font-label text-label-md text-on-warning-soft tabular-nums">27/29 · Còn 10 phút</span>
+          </div>
+          <p class="text-body-sm text-on-surface-variant">Nhà hát Lớn</p>
+          <div class="h-2 rounded-full bg-surface"><div class="h-full bg-warning rounded-full" style="width: 93%"></div></div>
+        </div>
+      </div>
+    </main>
+
+    <nav class="fixed bottom-0 inset-x-0 z-30 bg-surface border-t border-outline h-16 grid grid-cols-5">
+      <a href="#" class="flex flex-col items-center justify-center text-on-surface-variant"><span class="material-symbols-outlined">dashboard</span><span class="text-label-sm">Tổng quan</span></a>
+      <a href="#" class="flex flex-col items-center justify-center text-on-surface-variant"><span class="material-symbols-outlined">confirmation_number</span><span class="text-label-sm">Đơn hàng</span></a>
+      <a href="#" class="flex flex-col items-center justify-center text-on-surface-variant"><span class="material-symbols-outlined">directions_bus</span><span class="text-label-sm">Xếp xe</span></a>
+      <a href="#" class="flex flex-col items-center justify-center text-primary"><span class="material-symbols-outlined">how_to_reg</span><span class="text-label-sm">Điểm danh</span></a>
+      <a href="#" class="flex flex-col items-center justify-center text-on-surface-variant"><span class="material-symbols-outlined">menu</span><span class="text-label-sm">Thêm</span></a>
+    </nav>
+  </div>
+
+
+</body></html>

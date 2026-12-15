@@ -1,0 +1,125 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Đăng nhập quản trị — Xe Ghép VAT</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#BE123C',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#9F1239',
+        'primary-container': '#FFF1F2',
+        'on-primary-container': '#9F1239',
+        'rose-border': '#FECDD3',
+        'surface': '#FFFFFF',
+        'on-surface': '#18181B',
+        'on-surface-variant': '#6E6E77',
+        'placeholder': '#A1A1AA',
+        'surface-container': '#F4F4F5',
+        'outline': '#E4E4E7',
+        'outline-variant': '#F4F4F5',
+        'success': '#16A34A',
+        'on-success': '#272727',
+        'success-soft': '#F0FDF4',
+        'on-success-soft': '#15803D',
+        'warning': '#D97706',
+        'on-warning': '#2A2A2A',
+        'warning-soft': '#FFFBEB',
+        'on-warning-soft': '#B45309',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Be Vietnam Pro"', 'sans-serif'],
+        'headline': ['"Be Vietnam Pro"', 'sans-serif'],
+        'body': ['"Be Vietnam Pro"', 'sans-serif'],
+        'label': ['"Be Vietnam Pro"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', fontWeight: '600' }],
+        'headline-sm': ['17px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '22px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@300,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; font-variation-settings: 'FILL' 0, 'wght' 300; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface-container text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex items-center justify-center p-gutter-xl" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <main class="w-full max-w-[420px] rounded-lg border border-outline bg-surface p-gutter-xl shadow-sm flex flex-col gap-gutter-lg">
+      <div class="flex flex-col items-center gap-gutter-sm text-center">
+        <span class="w-12 h-12 rounded-md bg-primary text-on-primary flex items-center justify-center">
+          <span class="material-symbols-outlined text-headline-lg">directions_bus</span>
+        </span>
+        <span class="font-headline text-headline-md text-primary">Xe Ghép VAT</span>
+        <h1 class="font-headline text-headline-lg text-on-surface">Đăng nhập quản trị</h1>
+      </div>
+
+      <form class="flex flex-col gap-gutter-md">
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-on-surface">Email</span>
+          <input type="email" value="tham@xeghepvat.vn" class="h-12 px-gutter-md rounded-md border border-outline bg-surface text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-rose-border focus:outline-none">
+        </label>
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-on-surface">Mật khẩu</span>
+          <input type="password" value="••••••••" class="h-12 px-gutter-md rounded-md border border-outline bg-surface text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-rose-border focus:outline-none">
+        </label>
+        <button type="button" class="w-full min-h-[48px] rounded-md bg-primary text-on-primary hover:bg-primary-hover font-label text-label-lg transition-colors">Đăng nhập</button>
+      </form>
+
+      <div class="text-center">
+        <a href="#" class="font-label text-label-md text-primary hover:underline">Quên mật khẩu</a>
+      </div>
+    </main>
+  </div>
+
+
+</body></html>

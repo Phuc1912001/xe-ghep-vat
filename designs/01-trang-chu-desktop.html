@@ -1,0 +1,438 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Xe Ghép VAT — Trang chủ</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#BE123C',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#9F1239',
+        'primary-container': '#FFF1F2',
+        'on-primary-container': '#9F1239',
+        'rose-border': '#FECDD3',
+        'surface': '#FFFFFF',
+        'on-surface': '#18181B',
+        'on-surface-variant': '#6E6E77',
+        'placeholder': '#A1A1AA',
+        'surface-container': '#F4F4F5',
+        'outline': '#E4E4E7',
+        'outline-variant': '#F4F4F5',
+        'success': '#16A34A',
+        'on-success': '#272727',
+        'success-soft': '#F0FDF4',
+        'on-success-soft': '#15803D',
+        'warning': '#D97706',
+        'on-warning': '#2A2A2A',
+        'warning-soft': '#FFFBEB',
+        'on-warning-soft': '#B45309',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Be Vietnam Pro"', 'sans-serif'],
+        'headline': ['"Be Vietnam Pro"', 'sans-serif'],
+        'body': ['"Be Vietnam Pro"', 'sans-serif'],
+        'label': ['"Be Vietnam Pro"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', fontWeight: '600' }],
+        'headline-sm': ['17px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '22px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@300,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; font-variation-settings: 'FILL' 0, 'wght' 300; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col bg-surface pb-24" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Top Bar (Desktop) -->
+    <header class="sticky top-0 z-30 bg-surface border-b border-outline-variant">
+      <div class="max-w-[1200px] mx-auto px-gutter-lg h-20 flex items-center justify-between">
+        <div class="flex items-center gap-gutter-xl">
+          <a href="#" class="flex items-center gap-gutter-sm">
+            <span class="w-9 h-9 rounded-sm bg-primary text-on-primary flex items-center justify-center">
+              <span class="material-symbols-outlined text-headline-md">directions_bus</span>
+            </span>
+            <span class="font-headline text-headline-md text-primary" data-design-text-token="headline-md">Xe Ghép VAT</span>
+          </a>
+          <nav class="flex items-center gap-gutter-lg">
+            <a href="#concerts" class="font-label text-label-lg text-on-surface hover:text-primary transition-colors">Concert</a>
+            <a href="#pickup" class="font-label text-label-lg text-on-surface hover:text-primary transition-colors">Điểm đón</a>
+          </nav>
+        </div>
+        <a href="#lookup" class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg rounded-md border border-primary text-primary hover:bg-primary-container font-label text-label-lg transition-colors">Tra cứu vé</a>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-[1200px] w-full mx-auto px-gutter-lg py-section flex flex-col gap-section">
+      <!-- Hero -->
+      <section class="rounded-lg bg-primary-container p-gutter-xl grid grid-cols-12 gap-gutter-xl items-center">
+        <div class="col-span-7 flex flex-col gap-gutter-lg">
+          <div class="flex flex-col gap-gutter-md">
+            <h1 class="font-display text-display-lg text-on-primary-container text-balance" data-design-text-token="display-lg">Đi concert không lo về muộn</h1>
+            <p class="font-body text-body-lg text-on-surface max-w-prose text-pretty">Xe ghép đón tận quận, về tận nơi. <span class="font-label text-primary tabular-nums">100.000đ</span> một chiều, <span class="font-label text-primary tabular-nums">200.000đ</span> hai chiều.</p>
+          </div>
+          <div class="flex items-center gap-gutter-md">
+            <a href="#concerts" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center min-h-[48px] px-gutter-xl rounded-md bg-primary text-on-primary hover:bg-primary-hover font-label text-label-lg transition-colors">Đặt xe ngay</a>
+            <a href="#pickup" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center min-h-[48px] px-gutter-xl rounded-md bg-surface text-on-surface border border-outline hover:bg-surface-container font-label text-label-lg transition-colors">Xem điểm đón</a>
+          </div>
+          <div class="grid grid-cols-2 gap-gutter-md pt-gutter-sm">
+            <div class="flex items-center gap-gutter-sm text-body-md text-on-surface">
+              <span class="material-symbols-outlined text-primary text-headline-md">location_on</span>
+              <span>30+ điểm đón</span>
+            </div>
+            <div class="flex items-center gap-gutter-sm text-body-md text-on-surface">
+              <span class="material-symbols-outlined text-primary text-headline-md">sync_alt</span>
+              <span>Đón trả 2 chiều</span>
+            </div>
+            <div class="flex items-center gap-gutter-sm text-body-md text-on-surface">
+              <span class="material-symbols-outlined text-primary text-headline-md">smartphone</span>
+              <span>Điểm danh bằng SĐT</span>
+            </div>
+            <div class="flex items-center gap-gutter-sm text-body-md text-on-surface">
+              <span class="material-symbols-outlined text-primary text-headline-md">qr_code_2</span>
+              <span>Thanh toán VietQR</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Featured Concert Card Right -->
+        <div class="col-span-5">
+          <article class="rounded-lg border border-rose-border bg-surface overflow-hidden shadow-sm">
+            <div class="aspect-video w-full bg-surface-container">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDBEiXRUCaBYD-pUdZGPP6mGM7tojdb8_TTFx_2PvgSAtJgheOKCZTEk0EkWZiiKoZdveDY58k6H6cPlFZXoNc9aa35i3gXWIsz9DwfNOA4086v2U8y0NvdyQjuA7qgVBrObCfS47hDGTkPGgnsPjq0RMGlP06vRj2B7ANJlJh48hUzSR0CB5vbL_CxeJ3AF5mLmbdubh0pyhIhfRY5oE3MjDHcytYM4xjetNih0eq9WR6e42WJXT1fAeY" alt="Concert ABC 2027" class="w-full h-full object-cover">
+            </div>
+            <div class="p-gutter-lg flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between">
+                <span class="inline-flex items-center px-gutter-md py-gutter-xs rounded-full bg-primary-container text-primary font-label text-label-sm">Đang mở bán</span>
+                <span class="text-label-sm text-on-surface-variant tabular-nums">Còn 124 chỗ</span>
+              </div>
+              <h2 class="font-headline text-headline-md text-on-surface">Concert ABC 2027</h2>
+              <p class="text-body-sm text-on-surface-variant">09/01 – 10/01/2027 · SVĐ Mỹ Đình</p>
+              <div class="flex items-center justify-between pt-gutter-xs">
+                <span class="font-label text-label-lg text-primary tabular-nums">từ 100.000đ / chiều</span>
+                <button type="button" class="min-h-[48px] px-gutter-lg rounded-md bg-primary text-on-primary hover:bg-primary-hover font-label text-label-lg transition-colors">Chọn chuyến</button>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Concert đang mở đặt xe -->
+      <section id="concerts" class="flex flex-col gap-gutter-lg">
+        <h2 class="font-headline text-headline-lg text-on-surface">Concert đang mở đặt xe</h2>
+        <div class="grid grid-cols-3 gap-gutter-lg items-stretch">
+          <article class="rounded-lg border border-outline bg-surface overflow-hidden shadow-sm hover:-translate-y-0.5 transition-transform flex flex-col h-full">
+            <div class="aspect-video w-full bg-surface-container">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDBEiXRUCaBYD-pUdZGPP6mGM7tojdb8_TTFx_2PvgSAtJgheOKCZTEk0EkWZiiKoZdveDY58k6H6cPlFZXoNc9aa35i3gXWIsz9DwfNOA4086v2U8y0NvdyQjuA7qgVBrObCfS47hDGTkPGgnsPjq0RMGlP06vRj2B7ANJlJh48hUzSR0CB5vbL_CxeJ3AF5mLmbdubh0pyhIhfRY5oE3MjDHcytYM4xjetNih0eq9WR6e42WJXT1fAeY" alt="Concert ABC 2027" class="w-full h-full object-cover">
+            </div>
+            <div class="p-gutter-lg flex flex-col gap-gutter-sm flex-1">
+              <span class="self-start inline-flex items-center px-gutter-md py-gutter-xs rounded-full bg-primary-container text-primary font-label text-label-sm">Đang mở bán</span>
+              <h3 class="font-headline text-headline-sm text-on-surface">Concert ABC 2027</h3>
+              <p class="text-body-sm text-on-surface-variant">09/01 – 10/01/2027 · SVĐ Mỹ Đình</p>
+              <p class="font-label text-label-lg text-primary tabular-nums">từ 100.000đ / chiều</p>
+              <div class="flex flex-col gap-gutter-xs mt-gutter-xs">
+                <div class="flex justify-between text-label-sm text-on-surface-variant tabular-nums">
+                  <span>Còn 124 chỗ</span>
+                  <span>69%</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-rose-border overflow-hidden">
+                  <div class="h-full bg-primary rounded-full" style="width: 69%"></div>
+                </div>
+                <p class="text-label-sm text-on-surface-variant tabular-nums">Hạn đặt còn 3 ngày 4 giờ</p>
+              </div>
+              <button type="button" class="mt-auto pt-gutter-sm w-full min-h-[48px] rounded-md bg-primary text-on-primary hover:bg-primary-hover font-label text-label-lg transition-colors">Chọn chuyến</button>
+            </div>
+          </article>
+
+          <article class="rounded-lg border border-outline bg-surface overflow-hidden shadow-sm hover:-translate-y-0.5 transition-transform flex flex-col h-full">
+            <div class="aspect-video w-full bg-surface-container">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAuxfUkfkKmIiwSsnrnnKF-cQoclKMpn-P9LAlABR4_lexXcmUWR8yr07IlOjTG1W8Q6PKJGqFs6cR89YALw9i_g4tNz_-SZ-GtbUPFuJ9bJjjJXiAqYsFB5sOJ-dFkWJqjXfr_HcD_oBzjxNiGviivGuF7m__j5t6J-2_PwcUPb1aGNWtCBXGqYt9z08ujwQj2s8OCKG8jhPEYLanuwu7pq2UtYjMcj-ONFrtTJ_61rP1wV0UXdGryR6iR8Lg" alt="Hanoi Summer Fest" class="w-full h-full object-cover">
+            </div>
+            <div class="p-gutter-lg flex flex-col gap-gutter-sm flex-1">
+              <span class="self-start inline-flex items-center px-gutter-md py-gutter-xs rounded-full bg-warning-soft text-on-warning-soft font-label text-label-sm">Sắp hết chỗ</span>
+              <h3 class="font-headline text-headline-sm text-on-surface">Hanoi Summer Fest</h3>
+              <p class="text-body-sm text-on-surface-variant">24/01/2027 · Công viên Yên Sở</p>
+              <p class="font-label text-label-lg text-primary tabular-nums">từ 100.000đ / chiều</p>
+              <div class="flex flex-col gap-gutter-xs mt-gutter-xs">
+                <div class="flex justify-between text-label-sm text-on-warning-soft tabular-nums">
+                  <span>Còn 14 chỗ</span>
+                  <span>93%</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-warning-soft overflow-hidden">
+                  <div class="h-full bg-warning rounded-full" style="width: 93%"></div>
+                </div>
+                <p class="text-label-sm text-on-surface-variant tabular-nums">Hạn đặt còn 1 ngày 2 giờ</p>
+              </div>
+              <button type="button" class="mt-auto pt-gutter-sm w-full min-h-[48px] rounded-md bg-primary text-on-primary hover:bg-primary-hover font-label text-label-lg transition-colors">Chọn chuyến</button>
+            </div>
+          </article>
+
+          <article class="rounded-lg border border-outline bg-surface overflow-hidden flex flex-col h-full">
+            <div class="aspect-video w-full bg-surface-container">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrB0Z-yST5t3eXfJ_D4CYkVJ84Zs3sqhZVirC-L0FM6UL3G6mOIlT1tMEIiNAZ2A5OIFGiXyBLOVyS6hbCLKuLZ4MA6W2qR1AwfWq1qtCZ3oRvrg_JjN70Fxw2QHxP8ukFctWV_Mbzj71kfcOxlz8d3pBk3kMZqRBT9liJrJssTiUwoe77Jzkza1E9aFPNf9eWSxJyxs7sF6L0xZ2-tWkT1lDfkWkhrsaThXenxnq9K9egN4ujNHelLgvP5V-F_K" alt="Đêm Nhạc Indie" class="w-full h-full object-cover grayscale">
+            </div>
+            <div class="p-gutter-lg flex flex-col gap-gutter-sm flex-1">
+              <span class="self-start inline-flex items-center px-gutter-md py-gutter-xs rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm">Đã đóng</span>
+              <h3 class="font-headline text-headline-sm text-on-surface">Đêm Nhạc Indie Mùa Đông</h3>
+              <p class="text-body-sm text-on-surface-variant">12/12/2026 · Cung Điền Kinh</p>
+              <p class="font-label text-label-lg text-on-surface-variant tabular-nums">100.000đ / chiều</p>
+              <button type="button" disabled class="mt-auto w-full min-h-[48px] rounded-md bg-surface-container text-on-surface-variant font-label text-label-lg cursor-not-allowed">Đã đóng</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Điểm đón tại các quận (4-column grid) -->
+      <section id="pickup" class="flex flex-col gap-gutter-lg">
+        <div class="flex items-end justify-between">
+          <div class="flex flex-col gap-gutter-xs">
+            <h2 class="font-headline text-headline-lg text-on-surface">Điểm đón tại các quận</h2>
+            <p class="text-body-sm text-on-surface-variant flex items-center gap-gutter-xs">
+              <span class="w-2.5 h-2.5 rounded-full bg-primary inline-block"></span>
+              <span>Điểm có chấm đỏ mận hỗ trợ cả đón chiều đi và trả chiều về</span>
+            </p>
+          </div>
+          <button type="button" class="inline-flex items-center gap-gutter-sm min-h-[48px] px-gutter-lg rounded-md border border-outline bg-surface hover:bg-surface-container font-label text-label-lg text-on-surface">
+            <span class="material-symbols-outlined text-primary text-headline-md">map</span>
+            <span>Xem trên bản đồ</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-4 gap-gutter-md">
+          <div class="rounded-lg border border-outline p-gutter-md flex flex-col gap-gutter-sm">
+            <h3 class="font-headline text-headline-sm text-on-surface">Đống Đa</h3>
+            <ul class="flex flex-col gap-gutter-xs text-body-sm text-on-surface-variant">
+              <li class="flex items-center gap-gutter-xs"><span class="w-2 h-2 rounded-full bg-primary shrink-0"></span><span>ĐH Thủy Lợi</span></li>
+              <li class="flex items-center gap-gutter-xs"><span class="w-2 h-2 rounded-full bg-primary shrink-0"></span><span>Vincom Nguyễn Chí Thanh</span></li>
+              <li class="flex items-center gap-gutter-xs"><span class="w-2 h-2 rounded-full bg-outline shrink-0"></span><span>Ô Chợ Dừa</span></li>
+            </ul>
+          </div>
+          <div class="rounded-lg border border-outline p-gutter-md flex flex-col gap-gutter-sm">
+            <h3 class="font-headline text-headline-sm text-on-surface">Thanh Xuân</h3>
+            <ul class="flex flex-col gap-gutter-xs text-body-sm text-on-surface-variant">
+              <li class="flex items-center gap-gutter-xs"><span class="w-2 h-2 rounded-full bg-primary shrink-0"></span><span>Royal City</span></li>
+              <li class="flex items-center gap-gutter-xs"><span class="w-2 h-2 rounded-full bg-primary shrink-0"></span><span>ĐH Khoa học Tự nhiên</span></li>
+            </ul>
+          </div>
+          <div class="rounded-lg border border-outline p-gutter-md flex flex-col gap-gutter-sm">
+            <h3 class="font-headline text-headline-sm text-on-surface">Hoàn Kiếm</h3>
+            <ul class="flex flex-col gap-gutter-xs text-body-sm text-on-surface-variant">
+              <li class="flex items-center gap-gutter-xs"><span class="w-2 h-2 rounded-full bg-primary shrink-0"></span><span>Nhà hát Lớn</span></li>
+              <li class="flex items-center gap-gutter-xs"><span class="w-2 h-2 rounded-full bg-primary shrink-0"></span><span>Bưu điện Hà Nội</span></li>
+            </ul>
+          </div>
+          <div class="rounded-lg border border-outline p-gutter-md flex flex-col gap-gutter-sm">
+            <h3 class="font-headline text-headline-sm text-on-surface">Hoàng Mai</h3>
+            <ul class="flex flex-col gap-gutter-xs text-body-sm text-on-surface-variant">
+              <li class="flex items-center gap-gutter-xs"><span class="w-2 h-2 rounded-full bg-primary shrink-0"></span><span>Bến xe Giáp Bát</span></li>
+              <li class="flex items-center gap-gutter-xs"><span class="w-2 h-2 rounded-full bg-outline shrink-0"></span><span>Times City (Minh Khai)</span></li>
+            </ul>
+          </div>
+          <div class="rounded-lg border border-outline p-gutter-md flex flex-col gap-gutter-sm">
+            <h3 class="font-headline text-headline-sm text-on-surface">Cầu Giấy</h3>
+            <ul class="flex flex-col gap-gutter-xs text-body-sm text-on-surface-variant">
+              <li class="flex items-center gap-gutter-xs"><span class="w-2 h-2 rounded-full bg-primary shrink-0"></span><span>Cổng ĐH Quốc Gia</span></li>
+              <li class="flex items-center gap-gutter-xs"><span class="w-2 h-2 rounded-full bg-primary shrink-0"></span><span>Công viên Cầu Giấy</span></li>
+            </ul>
+          </div>
+          <div class="rounded-lg border border-outline p-gutter-md flex flex-col gap-gutter-sm">
+            <h3 class="font-headline text-headline-sm text-on-surface">Hà Đông</h3>
+            <ul class="flex flex-col gap-gutter-xs text-body-sm text-on-surface-variant">
+              <li class="flex items-center gap-gutter-xs"><span class="w-2 h-2 rounded-full bg-primary shrink-0"></span><span>Học viện Bưu chính</span></li>
+              <li class="flex items-center gap-gutter-xs"><span class="w-2 h-2 rounded-full bg-primary shrink-0"></span><span>AEON Mall Hà Đông</span></li>
+            </ul>
+          </div>
+          <div class="rounded-lg border border-outline p-gutter-md flex flex-col gap-gutter-sm">
+            <h3 class="font-headline text-headline-sm text-on-surface">Nam Từ Liêm</h3>
+            <ul class="flex flex-col gap-gutter-xs text-body-sm text-on-surface-variant">
+              <li class="flex items-center gap-gutter-xs"><span class="w-2 h-2 rounded-full bg-primary shrink-0"></span><span>Keangnam Landmark</span></li>
+              <li class="flex items-center gap-gutter-xs"><span class="w-2 h-2 rounded-full bg-outline shrink-0"></span><span>The Garden Mễ Trì</span></li>
+            </ul>
+          </div>
+          <div class="rounded-lg border border-outline p-gutter-md flex flex-col gap-gutter-sm">
+            <h3 class="font-headline text-headline-sm text-on-surface">Hai Bà Trưng</h3>
+            <ul class="flex flex-col gap-gutter-xs text-body-sm text-on-surface-variant">
+              <li class="flex items-center gap-gutter-xs"><span class="w-2 h-2 rounded-full bg-primary shrink-0"></span><span>Cổng ĐH Bách Khoa</span></li>
+              <li class="flex items-center gap-gutter-xs"><span class="w-2 h-2 rounded-full bg-primary shrink-0"></span><span>Vincom Bà Triệu</span></li>
+            </ul>
+          </div>
+          <div class="rounded-lg border border-outline p-gutter-md flex flex-col gap-gutter-sm">
+            <h3 class="font-headline text-headline-sm text-on-surface">Ba Đình</h3>
+            <ul class="flex flex-col gap-gutter-xs text-body-sm text-on-surface-variant">
+              <li class="flex items-center gap-gutter-xs"><span class="w-2 h-2 rounded-full bg-primary shrink-0"></span><span>Lotte Center Liễu Giai</span></li>
+              <li class="flex items-center gap-gutter-xs"><span class="w-2 h-2 rounded-full bg-outline shrink-0"></span><span>Vườn hoa Lý Tự Trọng</span></li>
+            </ul>
+          </div>
+          <div class="rounded-lg border border-outline p-gutter-md flex flex-col gap-gutter-sm">
+            <h3 class="font-headline text-headline-sm text-on-surface">Tây Hồ</h3>
+            <ul class="flex flex-col gap-gutter-xs text-body-sm text-on-surface-variant">
+              <li class="flex items-center gap-gutter-xs"><span class="w-2 h-2 rounded-full bg-primary shrink-0"></span><span>Lotte Mall West Lake</span></li>
+              <li class="flex items-center gap-gutter-xs"><span class="w-2 h-2 rounded-full bg-outline shrink-0"></span><span>Công viên Nước Hồ Tây</span></li>
+            </ul>
+          </div>
+          <div class="rounded-lg border border-outline p-gutter-md flex flex-col gap-gutter-sm">
+            <h3 class="font-headline text-headline-sm text-on-surface">Bắc Từ Liêm &amp; Long Biên</h3>
+            <ul class="flex flex-col gap-gutter-xs text-body-sm text-on-surface-variant">
+              <li class="flex items-center gap-gutter-xs"><span class="w-2 h-2 rounded-full bg-primary shrink-0"></span><span>Học viện Tài chính</span></li>
+              <li class="flex items-center gap-gutter-xs"><span class="w-2 h-2 rounded-full bg-primary shrink-0"></span><span>AEON Mall Long Biên</span></li>
+            </ul>
+          </div>
+          <div class="rounded-lg border border-outline p-gutter-md flex flex-col gap-gutter-sm">
+            <h3 class="font-headline text-headline-sm text-on-surface">Hưng Yên</h3>
+            <ul class="flex flex-col gap-gutter-xs text-body-sm text-on-surface-variant">
+              <li class="flex items-center gap-gutter-xs"><span class="w-2 h-2 rounded-full bg-primary shrink-0"></span><span>Vinhomes Ocean Park 2</span></li>
+              <li class="flex items-center gap-gutter-xs"><span class="w-2 h-2 rounded-full bg-primary shrink-0"></span><span>Ecopark Rừng Cọ</span></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Đặt xe trong 3 bước -->
+      <section class="flex flex-col gap-gutter-lg">
+        <h2 class="font-headline text-headline-lg text-on-surface">Đặt xe trong 3 bước</h2>
+        <div class="grid grid-cols-3 gap-gutter-lg">
+          <div class="rounded-lg border border-outline p-gutter-lg flex flex-col gap-gutter-sm">
+            <span class="material-symbols-outlined text-primary text-headline-lg">directions_bus</span>
+            <h3 class="font-headline text-headline-sm text-on-surface">1. Chọn chuyến</h3>
+            <p class="text-body-md text-on-surface-variant">Chọn ngày đi, ca xe phù hợp và điểm đón gần bạn nhất.</p>
+          </div>
+          <div class="rounded-lg border border-outline p-gutter-lg flex flex-col gap-gutter-sm">
+            <span class="material-symbols-outlined text-primary text-headline-lg">qr_code_2</span>
+            <h3 class="font-headline text-headline-sm text-on-surface">2. Thanh toán VietQR</h3>
+            <p class="text-body-md text-on-surface-variant">Quét mã ngân hàng và nhận vé điện tử tự động qua email.</p>
+          </div>
+          <div class="rounded-lg border border-outline p-gutter-lg flex flex-col gap-gutter-sm">
+            <span class="material-symbols-outlined text-primary text-headline-lg">how_to_reg</span>
+            <h3 class="font-headline text-headline-sm text-on-surface">3. Điểm danh lên xe</h3>
+            <p class="text-body-md text-on-surface-variant">Quét mã trên xe hoặc đọc số điện thoại để lên xe nhanh.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- FAQ -->
+      <section class="flex flex-col gap-gutter-lg">
+        <h2 class="font-headline text-headline-lg text-on-surface">Câu hỏi thường gặp</h2>
+        <div class="grid grid-cols-2 gap-gutter-md">
+          <details class="rounded-lg border border-outline p-gutter-lg" open>
+            <summary class="flex items-center justify-between cursor-pointer font-label text-label-lg text-on-surface list-none">
+              <span>Đặt cho nhiều người được không?</span>
+              <span class="material-symbols-outlined text-on-surface-variant">expand_more</span>
+            </summary>
+            <p class="mt-gutter-sm text-body-md text-on-surface-variant">Được. Tối đa 20 khách mỗi đơn, chỉ cần thông tin người đại diện.</p>
+          </details>
+          <details class="rounded-lg border border-outline p-gutter-lg">
+            <summary class="flex items-center justify-between cursor-pointer font-label text-label-lg text-on-surface list-none">
+              <span>Đổi vé thế nào?</span>
+              <span class="material-symbols-outlined text-on-surface-variant">expand_more</span>
+            </summary>
+            <p class="mt-gutter-sm text-body-md text-on-surface-variant">Vào Tra cứu vé hoặc bấm Hỗ trợ để gửi yêu cầu đổi ca/điểm đón.</p>
+          </details>
+          <details class="rounded-lg border border-outline p-gutter-lg">
+            <summary class="flex items-center justify-between cursor-pointer font-label text-label-lg text-on-surface list-none">
+              <span>Xe đón ở đâu?</span>
+              <span class="material-symbols-outlined text-on-surface-variant">expand_more</span>
+            </summary>
+            <p class="mt-gutter-sm text-body-md text-on-surface-variant">Hơn 30 điểm đón cố định khắp Hà Nội &amp; Hưng Yên, cập nhật biển số trước 1 ngày.</p>
+          </details>
+          <details class="rounded-lg border border-outline p-gutter-lg">
+            <summary class="flex items-center justify-between cursor-pointer font-label text-label-lg text-on-surface list-none">
+              <span>Thanh toán xong bao lâu nhận vé?</span>
+              <span class="material-symbols-outlined text-on-surface-variant">expand_more</span>
+            </summary>
+            <p class="mt-gutter-sm text-body-md text-on-surface-variant">Hệ thống tự xác nhận sau vài giây và gửi vé ngay qua email.</p>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-outline-variant bg-surface">
+      <div class="max-w-[1200px] mx-auto px-gutter-lg py-section grid grid-cols-4 gap-gutter-xl">
+        <div class="col-span-2 flex flex-col gap-gutter-sm">
+          <span class="font-headline text-headline-md text-primary">Xe Ghép VAT</span>
+          <p class="text-body-sm text-on-surface-variant max-w-sm">Dịch vụ xe ghép đưa đón fan đi concert tại Hà Nội an toàn, đúng giờ, giá minh bạch.</p>
+          <p class="text-label-sm text-on-surface-variant pt-gutter-sm">© 2026 Xe Ghép VAT.</p>
+        </div>
+        <div class="flex flex-col gap-gutter-xs text-body-sm">
+          <span class="font-label text-label-md text-on-surface mb-gutter-xs">Liên hệ</span>
+          <span class="text-on-surface-variant tabular-nums">Hotline: 083 xxx xxxx</span>
+          <span class="text-on-surface-variant">Email: hotro@xeghepvat.vn</span>
+          <div class="flex gap-gutter-md pt-gutter-xs text-primary font-label">
+            <a href="#">Facebook</a>
+            <a href="#">TikTok</a>
+            <a href="#">Zalo</a>
+          </div>
+        </div>
+        <div class="flex flex-col gap-gutter-xs text-body-sm">
+          <span class="font-label text-label-md text-on-surface mb-gutter-xs">Khách hàng</span>
+          <a href="#" class="text-on-surface-variant hover:text-primary">Tra cứu vé</a>
+          <a href="#pickup" class="text-on-surface-variant hover:text-primary">Điểm đón</a>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Floating Support Button -->
+    <button type="button" onclick="document.getElementById(&#39;support-panel-desktop&#39;).classList.toggle(&#39;hidden&#39;)" class="fixed bottom-6 right-6 z-40 inline-flex items-center gap-gutter-sm h-12 px-gutter-lg rounded-full bg-primary text-on-primary shadow-md hover:bg-primary-hover transition-colors">
+      <span class="material-symbols-outlined text-headline-md">chat</span>
+      <span class="font-label text-label-md">Hỗ trợ</span>
+    </button>
+    <div id="support-panel-desktop" class="hidden fixed bottom-20 right-6 z-40 w-64 rounded-lg border border-outline bg-surface p-gutter-md shadow-lg flex flex-col gap-gutter-xs">
+      <a href="#" class="py-gutter-sm px-gutter-sm rounded-sm hover:bg-primary-container text-body-md text-on-surface">Yêu cầu đổi vé</a>
+      <a href="#" class="py-gutter-sm px-gutter-sm rounded-sm hover:bg-primary-container text-body-md text-on-surface">Liên hệ admin</a>
+      <a href="#" class="py-gutter-sm px-gutter-sm rounded-sm hover:bg-primary-container text-body-md text-primary font-label">Nhắn Zalo</a>
+      <a href="tel:0830000000" class="py-gutter-sm px-gutter-sm rounded-sm hover:bg-primary-container text-body-md text-on-surface tabular-nums">Gọi 083 xxx xxxx</a>
+    </div>
+  </div>
+
+
+</body></html>

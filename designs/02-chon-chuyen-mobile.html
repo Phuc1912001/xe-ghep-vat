@@ -1,0 +1,307 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chọn chuyến — Xe Ghép VAT</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#BE123C',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#9F1239',
+        'primary-container': '#FFF1F2',
+        'on-primary-container': '#9F1239',
+        'rose-border': '#FECDD3',
+        'surface': '#FFFFFF',
+        'on-surface': '#18181B',
+        'on-surface-variant': '#6E6E77',
+        'placeholder': '#A1A1AA',
+        'surface-container': '#F4F4F5',
+        'outline': '#E4E4E7',
+        'outline-variant': '#F4F4F5',
+        'success': '#16A34A',
+        'on-success': '#272727',
+        'success-soft': '#F0FDF4',
+        'on-success-soft': '#15803D',
+        'warning': '#D97706',
+        'on-warning': '#2A2A2A',
+        'warning-soft': '#FFFBEB',
+        'on-warning-soft': '#B45309',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Be Vietnam Pro"', 'sans-serif'],
+        'headline': ['"Be Vietnam Pro"', 'sans-serif'],
+        'body': ['"Be Vietnam Pro"', 'sans-serif'],
+        'label': ['"Be Vietnam Pro"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', fontWeight: '600' }],
+        'headline-sm': ['17px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '22px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@300,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; font-variation-settings: 'FILL' 0, 'wght' 300; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col bg-surface pb-28" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Top Bar -->
+    <header class="sticky top-0 z-30 bg-surface border-b border-outline-variant px-page-margin h-16 flex items-center justify-between">
+      <a href="#" class="flex items-center gap-gutter-sm">
+        <span class="w-8 h-8 rounded-sm bg-primary text-on-primary flex items-center justify-center">
+          <span class="material-symbols-outlined text-headline-sm">directions_bus</span>
+        </span>
+        <span class="font-headline text-headline-sm text-primary">Xe Ghép VAT</span>
+      </a>
+      <button type="button" aria-label="Menu" class="w-12 h-12 -mr-2 flex items-center justify-center rounded-md text-on-surface">
+        <span class="material-symbols-outlined text-headline-lg">menu</span>
+      </button>
+    </header>
+
+    <main class="flex-1 px-page-margin py-gutter-lg flex flex-col gap-gutter-lg">
+      <!-- Concert Header -->
+      <div class="flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between">
+          <a href="#" class="inline-flex items-center gap-gutter-xs text-label-md text-on-surface-variant hover:text-primary">
+            <span class="material-symbols-outlined text-headline-sm">arrow_back</span>
+            <span>Danh sách concert</span>
+          </a>
+          <a href="#" class="text-label-md text-primary">Mở đơn đã đặt</a>
+        </div>
+        <div class="flex items-center gap-gutter-md p-gutter-md rounded-lg border border-outline bg-surface">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrDBEiXRUCaBYD-pUdZGPP6mGM7tojdb8_TTFx_2PvgSAtJgheOKCZTEk0EkWZiiKoZdveDY58k6H6cPlFZXoNc9aa35i3gXWIsz9DwfNOA4086v2U8y0NvdyQjuA7qgVBrObCfS47hDGTkPGgnsPjq0RMGlP06vRj2B7ANJlJh48hUzSR0CB5vbL_CxeJ3AF5mLmbdubh0pyhIhfRY5oE3MjDHcytYM4xjetNih0eq9WR6e42WJXT1fAeY" alt="Concert ABC 2027" class="w-16 h-16 rounded-md object-cover shrink-0">
+          <div>
+            <h1 class="font-headline text-headline-md text-on-surface">Concert ABC 2027</h1>
+            <p class="text-body-sm text-on-surface-variant">09/01 – 10/01/2027 · SVĐ Mỹ Đình</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stepper -->
+      <nav aria-label="Tiến trình đặt xe" class="flex items-center justify-between px-gutter-xs">
+        <div class="flex items-center gap-gutter-xs">
+          <span class="w-7 h-7 rounded-full bg-primary text-on-primary font-label text-label-sm flex items-center justify-center">1</span>
+          <span class="font-label text-label-md text-primary">Chọn chuyến</span>
+        </div>
+        <div class="h-px flex-1 mx-gutter-sm bg-outline"></div>
+        <div class="flex items-center gap-gutter-xs">
+          <span class="w-7 h-7 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm flex items-center justify-center">2</span>
+          <span class="text-body-sm text-on-surface-variant">Thông tin</span>
+        </div>
+        <div class="h-px flex-1 mx-gutter-sm bg-outline"></div>
+        <div class="flex items-center gap-gutter-xs">
+          <span class="w-7 h-7 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm flex items-center justify-center">3</span>
+          <span class="text-body-sm text-on-surface-variant">Thanh toán</span>
+        </div>
+      </nav>
+
+      <!-- Section Header -->
+      <div class="flex items-center justify-between">
+        <h2 class="font-headline text-headline-md text-on-surface">Lịch trình xe chạy</h2>
+        <a href="#" class="inline-flex items-center gap-gutter-xs text-label-md text-primary">
+          <span class="material-symbols-outlined text-body-lg">map</span>
+          <span>Bản đồ điểm đón</span>
+        </a>
+      </div>
+
+      <!-- Day Card 1: Thứ 7, 09/01 (Selected) -->
+      <section class="rounded-lg border border-rose-border bg-surface p-gutter-md flex flex-col gap-gutter-md">
+        <h3 class="font-headline text-headline-sm text-on-surface">Thứ 7, 09/01</h3>
+
+        <!-- Chiều đi -->
+        <div class="flex flex-col gap-gutter-sm">
+          <span class="font-label text-label-md text-on-surface">Chiều đi · Hà Nội → Concert</span>
+          <div class="grid grid-cols-1 gap-gutter-sm">
+            <button type="button" class="min-h-[48px] px-gutter-md py-gutter-sm rounded-md bg-primary-container border border-rose-border text-primary flex items-center justify-between">
+              <span class="flex items-center gap-gutter-sm font-label text-label-md">
+                <span class="material-symbols-outlined text-headline-sm">check_circle</span>
+                <span>Ca sáng 09:00</span>
+              </span>
+              <span class="text-label-sm tabular-nums">Còn 45 chỗ</span>
+            </button>
+            <button type="button" class="min-h-[48px] px-gutter-md py-gutter-sm rounded-md bg-surface border border-outline text-on-surface flex items-center justify-between">
+              <span class="font-label text-label-md">Ca chiều 13:00</span>
+              <span class="text-label-sm text-on-surface-variant tabular-nums">Còn 38 chỗ</span>
+            </button>
+            <button type="button" class="min-h-[48px] px-gutter-md py-gutter-sm rounded-md bg-surface border border-outline text-on-surface-variant flex items-center justify-between">
+              <span class="font-body text-body-md">Không đi</span>
+            </button>
+          </div>
+          <div class="flex flex-col gap-gutter-xs pt-gutter-xs">
+            <div class="flex items-center justify-between">
+              <label class="font-label text-label-md text-on-surface">Điểm đón</label>
+              <a href="#" class="text-label-md text-primary">Tìm điểm gần tôi</a>
+            </div>
+            <select class="h-12 px-gutter-md rounded-md border border-outline bg-surface text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-rose-border">
+              <option selected>Hoàn Kiếm · Nhà hát Lớn</option>
+              <option>Đống Đa · ĐH Thủy Lợi</option>
+              <option>Cầu Giấy · Cổng ĐH Quốc Gia</option>
+            </select>
+          </div>
+        </div>
+
+        <hr class="border-outline-variant">
+
+        <!-- Chiều về -->
+        <div class="flex flex-col gap-gutter-sm">
+          <span class="font-label text-label-md text-on-surface">Chiều về · Concert → Hà Nội</span>
+          <div class="grid grid-cols-1 gap-gutter-sm">
+            <button type="button" class="min-h-[48px] px-gutter-md py-gutter-sm rounded-md bg-primary-container border border-rose-border text-primary flex items-center justify-between">
+              <span class="flex items-center gap-gutter-sm font-label text-label-md">
+                <span class="material-symbols-outlined text-headline-sm">check_circle</span>
+                <span>Ca tối (sau show)</span>
+              </span>
+              <span class="text-label-sm tabular-nums">Còn 52 chỗ</span>
+            </button>
+            <button type="button" class="min-h-[48px] px-gutter-md py-gutter-sm rounded-md bg-surface border border-outline text-on-surface-variant flex items-center justify-between">
+              <span class="font-body text-body-md">Không về</span>
+            </button>
+          </div>
+          <div class="flex flex-col gap-gutter-xs pt-gutter-xs">
+            <label class="font-label text-label-md text-on-surface">Điểm trả</label>
+            <select class="h-12 px-gutter-md rounded-md border border-outline bg-surface text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-rose-border">
+              <option selected>Hoàn Kiếm · Nhà hát Lớn</option>
+              <option>Đống Đa · ĐH Thủy Lợi</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- Day Card 2: Chủ nhật, 10/01 -->
+      <section class="rounded-lg border border-outline bg-surface p-gutter-md flex flex-col gap-gutter-md">
+        <h3 class="font-headline text-headline-sm text-on-surface">Chủ nhật, 10/01</h3>
+        <div class="flex flex-col gap-gutter-sm">
+          <span class="font-label text-label-md text-on-surface">Chiều đi · Hà Nội → Concert</span>
+          <div class="grid grid-cols-1 gap-gutter-sm">
+            <button type="button" class="min-h-[48px] px-gutter-md py-gutter-sm rounded-md bg-surface border border-outline text-on-surface flex items-center justify-between">
+              <span class="font-label text-label-md">Ca sáng 09:00</span>
+              <span class="text-label-sm text-on-surface-variant tabular-nums">Còn 60 chỗ</span>
+            </button>
+            <button type="button" disabled class="min-h-[48px] px-gutter-md py-gutter-sm rounded-md bg-surface-container text-on-surface-variant flex items-center justify-between cursor-not-allowed">
+              <span class="font-body text-body-md">Ca chiều 13:00</span>
+              <span class="text-label-sm">Hết chỗ</span>
+            </button>
+            <button type="button" class="min-h-[48px] px-gutter-md py-gutter-sm rounded-md bg-primary-container border border-rose-border text-primary flex items-center justify-between">
+              <span class="flex items-center gap-gutter-sm font-label text-label-md">
+                <span class="material-symbols-outlined text-headline-sm">check_circle</span>
+                <span>Không đi</span>
+              </span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Số khách -->
+      <section class="rounded-lg border border-outline bg-surface p-gutter-md flex items-center justify-between">
+        <div>
+          <h3 class="font-headline text-headline-sm text-on-surface">Số khách</h3>
+          <p class="text-body-sm text-on-surface-variant">Tính cả người đặt. Tối đa 20 khách/đơn.</p>
+        </div>
+        <div class="flex items-center gap-gutter-sm">
+          <button type="button" aria-label="Giảm số khách" class="w-12 h-12 rounded-md border border-outline flex items-center justify-center text-on-surface hover:bg-surface-container">
+            <span class="material-symbols-outlined">remove</span>
+          </button>
+          <span class="w-8 text-center font-headline text-headline-md text-on-surface tabular-nums">2</span>
+          <button type="button" aria-label="Tăng số khách" class="w-12 h-12 rounded-md border border-outline flex items-center justify-center text-on-surface hover:bg-surface-container">
+            <span class="material-symbols-outlined">add</span>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Sticky Bottom Bar -->
+    <div class="fixed bottom-0 inset-x-0 z-30 bg-surface border-t border-outline px-page-margin py-gutter-sm flex items-center justify-between gap-gutter-md">
+      <button type="button" onclick="document.getElementById(&#39;summary-sheet&#39;).classList.toggle(&#39;hidden&#39;)" class="flex flex-col items-start text-left">
+        <span class="text-label-sm text-on-surface-variant flex items-center gap-gutter-xs">
+          <span>2 lượt · 2 khách</span>
+          <span class="material-symbols-outlined text-body-md">expand_less</span>
+        </span>
+        <span class="font-headline text-headline-md text-primary tabular-nums">400.000đ</span>
+      </button>
+      <button type="button" class="flex-1 min-h-[48px] rounded-md bg-primary text-on-primary hover:bg-primary-hover font-label text-label-lg">Tiếp tục</button>
+    </div>
+
+    <!-- Bottom Sheet Summary -->
+    <div id="summary-sheet" class="hidden fixed inset-0 z-40 bg-on-surface/30 flex items-end">
+      <div class="w-full rounded-t-xl bg-surface p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between">
+          <h3 class="font-headline text-headline-md text-on-surface">Tóm tắt chuyến</h3>
+          <button type="button" onclick="document.getElementById(&#39;summary-sheet&#39;).classList.add(&#39;hidden&#39;)" class="w-10 h-10 flex items-center justify-center rounded-md">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </div>
+        <div class="flex flex-col gap-gutter-sm text-body-sm">
+          <div class="flex justify-between">
+            <div>
+              <p class="font-label text-on-surface">Thứ 7, 09/01 · Chiều đi · Ca sáng 09:00</p>
+              <p class="text-on-surface-variant">Đón: Nhà hát Lớn</p>
+            </div>
+            <span class="font-label text-primary tabular-nums">100.000đ × 2</span>
+          </div>
+          <div class="flex justify-between">
+            <div>
+              <p class="font-label text-on-surface">Thứ 7, 09/01 · Chiều về · Ca tối</p>
+              <p class="text-on-surface-variant">Trả: Nhà hát Lớn</p>
+            </div>
+            <span class="font-label text-primary tabular-nums">100.000đ × 2</span>
+          </div>
+          <div class="flex justify-between pt-gutter-sm border-t border-outline-variant">
+            <span class="text-on-surface-variant">Không phụ phí</span>
+            <span class="font-headline text-headline-md text-primary tabular-nums">400.000đ</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+</body></html>

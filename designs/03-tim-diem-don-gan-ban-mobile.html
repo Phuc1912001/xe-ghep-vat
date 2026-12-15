@@ -1,0 +1,188 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tìm điểm đón gần bạn — Xe Ghép VAT</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#BE123C',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#9F1239',
+        'primary-container': '#FFF1F2',
+        'on-primary-container': '#9F1239',
+        'rose-border': '#FECDD3',
+        'surface': '#FFFFFF',
+        'on-surface': '#18181B',
+        'on-surface-variant': '#6E6E77',
+        'placeholder': '#A1A1AA',
+        'surface-container': '#F4F4F5',
+        'outline': '#E4E4E7',
+        'outline-variant': '#F4F4F5',
+        'success': '#16A34A',
+        'on-success': '#272727',
+        'success-soft': '#F0FDF4',
+        'on-success-soft': '#15803D',
+        'warning': '#D97706',
+        'on-warning': '#2A2A2A',
+        'warning-soft': '#FFFBEB',
+        'on-warning-soft': '#B45309',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Be Vietnam Pro"', 'sans-serif'],
+        'headline': ['"Be Vietnam Pro"', 'sans-serif'],
+        'body': ['"Be Vietnam Pro"', 'sans-serif'],
+        'label': ['"Be Vietnam Pro"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', fontWeight: '600' }],
+        'headline-sm': ['17px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '22px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@300,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; font-variation-settings: 'FILL' 0, 'wght' 300; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface-container text-on-surface font-body antialiased">
+  <!-- Bottom Sheet Overlay on Mobile -->
+  <div class="min-h-[884px] flex flex-col justify-end bg-on-surface/25 pt-12" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <div class="rounded-t-xl bg-surface p-gutter-md flex flex-col gap-gutter-md shadow-lg">
+      <div class="w-10 h-1 rounded-full bg-outline mx-auto"></div>
+      <div class="flex items-center justify-between">
+        <h1 class="font-headline text-headline-md text-on-surface">Tìm điểm đón gần bạn</h1>
+        <button type="button" aria-label="Đóng" class="w-10 h-10 rounded-md flex items-center justify-center text-on-surface-variant">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <!-- Search + Autocomplete -->
+      <div class="relative flex flex-col gap-gutter-xs">
+        <div class="relative flex items-center">
+          <span class="material-symbols-outlined absolute left-gutter-md text-on-surface-variant">search</span>
+          <input type="text" value="Phố Huế, Hai Bà Trưng" placeholder="Nhập địa chỉ, tên đường, khách sạn…" class="w-full h-12 pl-11 pr-gutter-md rounded-md border border-primary ring-2 ring-rose-border bg-surface text-body-md text-on-surface placeholder:text-placeholder focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        </div>
+        <div class="rounded-md border border-outline bg-surface divide-y divide-outline-variant shadow-sm">
+          <button type="button" class="w-full px-gutter-md py-gutter-sm flex items-center gap-gutter-sm text-left hover:bg-primary-container">
+            <span class="material-symbols-outlined text-primary text-headline-sm">location_on</span>
+            <span class="text-body-sm text-on-surface">124 Phố Huế, Hai Bà Trưng, Hà Nội</span>
+          </button>
+          <button type="button" class="w-full px-gutter-md py-gutter-sm flex items-center gap-gutter-sm text-left hover:bg-primary-container">
+            <span class="material-symbols-outlined text-on-surface-variant text-headline-sm">location_on</span>
+            <span class="text-body-sm text-on-surface">Vincom Center Bà Triệu, Hai Bà Trưng</span>
+          </button>
+          <button type="button" class="w-full px-gutter-md py-gutter-sm flex items-center gap-gutter-sm text-left hover:bg-primary-container">
+            <span class="material-symbols-outlined text-on-surface-variant text-headline-sm">location_on</span>
+            <span class="text-body-sm text-on-surface">Ngã tư Phố Huế – Đại Cồ Việt</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-gutter-sm">
+        <button type="button" class="min-h-[48px] px-gutter-sm rounded-md border border-outline bg-surface text-on-surface font-label text-label-md flex items-center justify-center gap-gutter-xs">
+          <span class="material-symbols-outlined text-primary text-headline-sm">pin_drop</span>
+          <span>Chọn trên bản đồ</span>
+        </button>
+        <button type="button" class="min-h-[48px] px-gutter-sm rounded-md border border-outline bg-surface text-on-surface font-label text-label-md flex items-center justify-center gap-gutter-xs">
+          <span class="material-symbols-outlined text-primary text-headline-sm">my_location</span>
+          <span>Dùng vị trí hiện tại</span>
+        </button>
+      </div>
+
+      <!-- Map Preview -->
+      <div class="relative h-44 rounded-lg border border-outline bg-surface-container overflow-hidden">
+        <svg viewBox="0 0 360 180" class="w-full h-full" aria-label="Bản đồ điểm đón Hà Nội">
+          <rect width="360" height="180" fill="#F4F4F5"></rect>
+          <path d="M0 45 H360 M0 110 H360 M90 0 V180 M220 0 V180 M310 0 V180" stroke="#E4E4E7" stroke-width="6"></path>
+          <path d="M40 160 L330 25" stroke="#E4E4E7" stroke-width="8"></path>
+          <!-- User location blue dot -->
+          <circle cx="155" cy="95" r="12" fill="#2563EB" fill-opacity="0.2"></circle>
+          <circle cx="155" cy="95" r="6" fill="#2563EB" stroke="#FFFFFF" stroke-width="2"></circle>
+          <!-- Plum pins -->
+          <circle cx="190" cy="70" r="8" fill="#BE123C" stroke="#FFFFFF" stroke-width="2"></circle>
+          <circle cx="95" cy="50" r="7" fill="#BE123C" stroke="#FFFFFF" stroke-width="2"></circle>
+          <circle cx="270" cy="120" r="7" fill="#BE123C" stroke="#FFFFFF" stroke-width="2"></circle>
+        </svg>
+      </div>
+
+      <!-- Nearest list -->
+      <div class="flex flex-col gap-gutter-sm">
+        <h2 class="font-label text-label-md text-on-surface-variant">Điểm đón gần nhất · khoảng cách đường chim bay</h2>
+
+        <div class="rounded-lg border border-rose-border bg-primary-container p-gutter-md flex items-center justify-between gap-gutter-sm">
+          <div>
+            <p class="font-label text-label-lg text-on-primary-container">Vincom Bà Triệu</p>
+            <p class="text-body-sm text-on-surface">191 Bà Triệu, Hai Bà Trưng · <strong class="text-primary tabular-nums">734 m</strong></p>
+          </div>
+          <button type="button" class="shrink-0 min-h-[48px] px-gutter-md rounded-md bg-primary text-on-primary font-label text-label-md">Chọn điểm này</button>
+        </div>
+
+        <div class="rounded-lg border border-outline bg-surface p-gutter-md flex items-center justify-between gap-gutter-sm">
+          <div>
+            <p class="font-label text-label-lg text-on-surface">Nhà hát Lớn Hà Nội</p>
+            <p class="text-body-sm text-on-surface-variant">1 Tràng Tiền, Hoàn Kiếm · <strong class="text-on-surface tabular-nums">2,7 km</strong></p>
+          </div>
+          <button type="button" class="shrink-0 min-h-[48px] px-gutter-md rounded-md border border-outline bg-surface text-on-surface font-label text-label-md">Chọn điểm này</button>
+        </div>
+
+        <div class="rounded-lg border border-outline bg-surface p-gutter-md flex items-center justify-between gap-gutter-sm">
+          <div>
+            <p class="font-label text-label-lg text-on-surface">Cổng ĐH Bách Khoa</p>
+            <p class="text-body-sm text-on-surface-variant">1 Đại Cồ Việt, Hai Bà Trưng · <strong class="text-on-surface tabular-nums">3,1 km</strong></p>
+          </div>
+          <button type="button" class="shrink-0 min-h-[48px] px-gutter-md rounded-md border border-outline bg-surface text-on-surface font-label text-label-md">Chọn điểm này</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+</body></html>

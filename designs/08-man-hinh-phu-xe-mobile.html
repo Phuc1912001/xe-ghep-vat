@@ -1,0 +1,200 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Màn hình phụ xe — Xe Ghép VAT</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#BE123C',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#9F1239',
+        'primary-container': '#FFF1F2',
+        'on-primary-container': '#9F1239',
+        'rose-border': '#FECDD3',
+        'surface': '#FFFFFF',
+        'on-surface': '#18181B',
+        'on-surface-variant': '#6E6E77',
+        'placeholder': '#A1A1AA',
+        'surface-container': '#F4F4F5',
+        'outline': '#E4E4E7',
+        'outline-variant': '#F4F4F5',
+        'success': '#16A34A',
+        'on-success': '#272727',
+        'success-soft': '#F0FDF4',
+        'on-success-soft': '#15803D',
+        'warning': '#D97706',
+        'on-warning': '#2A2A2A',
+        'warning-soft': '#FFFBEB',
+        'on-warning-soft': '#B45309',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Be Vietnam Pro"', 'sans-serif'],
+        'headline': ['"Be Vietnam Pro"', 'sans-serif'],
+        'body': ['"Be Vietnam Pro"', 'sans-serif'],
+        'label': ['"Be Vietnam Pro"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', fontWeight: '600' }],
+        'headline-sm': ['17px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '22px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@300,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; font-variation-settings: 'FILL' 0, 'wght' 300; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col bg-surface pb-24" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Header -->
+    <header class="sticky top-0 z-30 bg-surface border-b border-outline-variant px-page-margin py-gutter-sm flex items-center justify-between gap-gutter-sm">
+      <div>
+        <p class="font-headline text-headline-sm text-on-surface tabular-nums">Xe 29B-123.45</p>
+        <p class="text-body-sm text-on-surface-variant">Chiều đi 09:00 · Nhà hát Lớn</p>
+      </div>
+      <button type="button" onclick="document.getElementById(&#39;pin-modal&#39;).classList.toggle(&#39;hidden&#39;)" class="px-gutter-sm py-gutter-xs rounded-full bg-primary-container text-primary font-label text-label-sm">PIN: 4829</button>
+    </header>
+
+    <main class="flex-1 px-page-margin py-gutter-lg flex flex-col gap-gutter-lg">
+      <!-- Progress Ring Counter -->
+      <section class="rounded-lg border border-rose-border bg-primary-container p-gutter-md flex items-center gap-gutter-md">
+        <div class="relative w-20 h-20 shrink-0 flex items-center justify-center">
+          <svg viewBox="0 0 80 80" class="w-20 h-20 -rotate-90">
+            <circle cx="40" cy="40" r="34" fill="none" stroke="#FECDD3" stroke-width="7"></circle>
+            <circle cx="40" cy="40" r="34" fill="none" stroke="#BE123C" stroke-width="7" stroke-dasharray="213.6" stroke-dashoffset="38.8" stroke-linecap="round"></circle>
+          </svg>
+          <span class="absolute font-headline text-headline-sm text-primary tabular-nums">82%</span>
+        </div>
+        <div>
+          <p class="font-headline text-headline-md text-on-surface tabular-nums">18 / 22 khách</p>
+          <p class="text-body-sm text-on-surface-variant">đã điểm danh lên xe</p>
+        </div>
+      </section>
+
+      <!-- Tabs -->
+      <div class="grid grid-cols-2 gap-gutter-xs p-1 rounded-md bg-surface-container">
+        <button type="button" class="min-h-[44px] rounded-sm bg-surface text-primary font-label text-label-md shadow-sm">Chưa điểm danh (4)</button>
+        <button type="button" class="min-h-[44px] rounded-sm text-on-surface-variant font-label text-label-md">Đã điểm danh (18)</button>
+      </div>
+
+      <!-- Passenger Rows -->
+      <div class="flex flex-col gap-gutter-sm">
+        <div class="rounded-lg border border-outline bg-surface p-gutter-md flex items-center justify-between gap-gutter-sm">
+          <div>
+            <p class="font-label text-label-lg text-on-surface">Tr*** H*** Nam <span class="text-primary tabular-nums">· 2 khách</span></p>
+            <p class="text-body-sm text-on-surface-variant">Nhà hát Lớn</p>
+          </div>
+          <div class="flex items-center gap-gutter-xs">
+            <a href="tel:0912345678" aria-label="Gọi khách" class="w-12 h-12 rounded-md border border-outline flex items-center justify-center text-on-surface">
+              <span class="material-symbols-outlined">call</span>
+            </a>
+            <button type="button" class="min-h-[48px] px-gutter-md rounded-md bg-primary text-on-primary font-label text-label-md">Điểm danh hộ</button>
+          </div>
+        </div>
+
+        <div class="rounded-lg border border-outline bg-surface p-gutter-md flex items-center justify-between gap-gutter-sm">
+          <div>
+            <p class="font-label text-label-lg text-on-surface">Lê*** T*** Linh <span class="text-primary tabular-nums">· 2 khách</span></p>
+            <p class="text-body-sm text-on-surface-variant">Nhà hát Lớn</p>
+          </div>
+          <div class="flex items-center gap-gutter-xs">
+            <a href="tel:0987654321" aria-label="Gọi khách" class="w-12 h-12 rounded-md border border-outline flex items-center justify-center text-on-surface">
+              <span class="material-symbols-outlined">call</span>
+            </a>
+            <button type="button" class="min-h-[48px] px-gutter-md rounded-md bg-primary text-on-primary font-label text-label-md">Điểm danh hộ</button>
+          </div>
+        </div>
+
+        <!-- Recently checked in -->
+        <div class="rounded-lg border border-outline bg-success-soft p-gutter-md flex items-center justify-between gap-gutter-sm">
+          <div>
+            <p class="font-label text-label-lg text-on-surface">Ng*** T*** Anh <span class="text-on-success-soft tabular-nums">· 3 khách</span></p>
+            <p class="text-body-sm text-on-success-soft tabular-nums">Đã điểm danh lúc 08:41</p>
+          </div>
+          <span class="material-symbols-outlined text-on-success-soft text-headline-lg">check_circle</span>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Sticky QR Button -->
+    <div class="fixed bottom-0 inset-x-0 z-30 bg-surface border-t border-outline px-page-margin py-gutter-sm">
+      <button type="button" onclick="document.getElementById(&#39;qr-fullscreen&#39;).classList.remove(&#39;hidden&#39;)" class="w-full min-h-[48px] rounded-md bg-primary text-on-primary font-label text-label-lg flex items-center justify-center gap-gutter-sm">
+        <span class="material-symbols-outlined">qr_code_2</span>
+        <span>Hiện mã QR điểm danh</span>
+      </button>
+    </div>
+
+    <!-- Fullscreen QR Modal -->
+    <div id="qr-fullscreen" class="hidden fixed inset-0 z-50 bg-surface flex flex-col items-center justify-center p-gutter-xl gap-gutter-lg">
+      <button type="button" onclick="document.getElementById(&#39;qr-fullscreen&#39;).classList.add(&#39;hidden&#39;)" class="self-end w-12 h-12 rounded-md border border-outline flex items-center justify-center"><span class="material-symbols-outlined">close</span></button>
+      <p class="font-display text-display-lg-mobile text-primary tabular-nums">29B-123.45</p>
+      <p class="text-body-md text-on-surface-variant">Chiều đi 09:00 · Nhà hát Lớn</p>
+      <div class="p-gutter-lg rounded-lg border border-outline bg-surface">
+        <svg width="220" height="220" viewBox="0 0 21 21" class="text-on-surface">
+          <rect width="21" height="21" fill="#FFFFFF"></rect>
+          <path d="M1 1h7v7h-7z M2 2v5h5v-5z M3 3h3v3h-3z M13 1h7v7h-7z M14 2v5h5v-5z M15 3h3v3h-3z M1 13h7v7h-7z M2 14v5h5v-5z M3 15h3v3h-3z M9 2h2v2h-2z M10 10h3v3h-3z M16 15h4v5h-4z" fill="currentColor"></path>
+        </svg>
+      </div>
+      <p class="text-body-md text-on-surface text-center">Khách quét mã bằng camera điện thoại để tự điểm danh</p>
+    </div>
+
+    <!-- PIN Login Modal -->
+    <div id="pin-modal" class="hidden fixed inset-0 z-50 bg-on-surface/30 flex items-center justify-center p-gutter-md">
+      <div class="w-full max-w-xs rounded-lg bg-surface p-gutter-lg flex flex-col gap-gutter-md text-center">
+        <h2 class="font-headline text-headline-md text-on-surface">Nhập mã PIN phụ xe</h2>
+        <input type="password" inputmode="numeric" maxlength="4" value="4829" class="h-14 text-center font-headline text-headline-lg tracking-widest rounded-md border border-outline">
+        <button type="button" onclick="document.getElementById(&#39;pin-modal&#39;).classList.add(&#39;hidden&#39;)" class="min-h-[48px] rounded-md bg-primary text-on-primary font-label text-label-lg">Xác nhận</button>
+      </div>
+    </div>
+  </div>
+
+
+</body></html>

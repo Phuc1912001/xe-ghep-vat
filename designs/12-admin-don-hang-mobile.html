@@ -1,0 +1,178 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin · Đơn hàng — Xe Ghép VAT</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#BE123C',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#9F1239',
+        'primary-container': '#FFF1F2',
+        'on-primary-container': '#9F1239',
+        'rose-border': '#FECDD3',
+        'surface': '#FFFFFF',
+        'on-surface': '#18181B',
+        'on-surface-variant': '#6E6E77',
+        'placeholder': '#A1A1AA',
+        'surface-container': '#F4F4F5',
+        'outline': '#E4E4E7',
+        'outline-variant': '#F4F4F5',
+        'success': '#16A34A',
+        'on-success': '#272727',
+        'success-soft': '#F0FDF4',
+        'on-success-soft': '#15803D',
+        'warning': '#D97706',
+        'on-warning': '#2A2A2A',
+        'warning-soft': '#FFFBEB',
+        'on-warning-soft': '#B45309',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Be Vietnam Pro"', 'sans-serif'],
+        'headline': ['"Be Vietnam Pro"', 'sans-serif'],
+        'body': ['"Be Vietnam Pro"', 'sans-serif'],
+        'label': ['"Be Vietnam Pro"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', fontWeight: '600' }],
+        'headline-sm': ['17px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '22px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@300,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; font-variation-settings: 'FILL' 0, 'wght' 300; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col bg-surface pb-20" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="sticky top-0 z-30 bg-surface border-b border-outline-variant px-page-margin h-16 flex items-center justify-between">
+      <h1 class="font-headline text-headline-md text-on-surface">Đơn hàng</h1>
+      <button type="button" class="min-h-[40px] px-gutter-md rounded-md border border-outline font-label text-label-md">Xuất Excel</button>
+    </header>
+
+    <main class="flex-1 px-page-margin py-gutter-md flex flex-col gap-gutter-md">
+      <div class="relative flex items-center">
+        <span class="material-symbols-outlined absolute left-gutter-md text-on-surface-variant">search</span>
+        <input type="search" placeholder="Tìm tên, SĐT, mã đơn…" class="w-full h-12 pl-11 pr-gutter-md rounded-md border border-outline bg-surface text-body-md placeholder:text-placeholder">
+      </div>
+      <div class="flex gap-gutter-xs overflow-x-auto pb-1">
+        <select class="h-10 px-gutter-sm rounded-full border border-outline text-label-md"><option>Concert ABC 2027</option></select>
+        <select class="h-10 px-gutter-sm rounded-full border border-outline text-label-md"><option>Tất cả trạng thái</option></select>
+        <select class="h-10 px-gutter-sm rounded-full border border-outline text-label-md"><option>Phụ trách: Tất cả</option></select>
+        <select class="h-10 px-gutter-sm rounded-full border border-outline text-label-md"><option>Nguồn: Tất cả</option></select>
+      </div>
+
+      <div class="flex flex-col gap-gutter-sm">
+        <article onclick="document.getElementById(&#39;order-drawer-mobile&#39;).classList.remove(&#39;hidden&#39;)" class="rounded-lg border border-rose-border bg-primary-container p-gutter-md flex flex-col gap-gutter-xs cursor-pointer">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-lg text-on-surface tabular-nums">VAT8K2M9 · Nguyễn Thảo Anh</span>
+            <span class="px-gutter-sm py-0.5 rounded-full bg-success-soft text-on-success-soft font-label text-label-sm">Đã thanh toán</span>
+          </div>
+          <p class="text-body-sm text-on-surface-variant tabular-nums">0912345678 · 2 khách · Link giới thiệu</p>
+          <div class="flex items-center justify-between pt-gutter-xs">
+            <span class="px-gutter-sm py-0.5 rounded-full bg-surface text-primary font-label text-label-sm">Thắm</span>
+            <span class="font-label text-label-lg text-primary tabular-nums">390.000đ</span>
+          </div>
+        </article>
+
+        <article class="rounded-lg border border-outline bg-surface p-gutter-md flex flex-col gap-gutter-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-lg text-on-surface tabular-nums">VAT7P9Q1 · Trần Minh Quân</span>
+            <span class="px-gutter-sm py-0.5 rounded-full bg-warning-soft text-on-warning-soft font-label text-label-sm">Chờ thanh toán</span>
+          </div>
+          <p class="text-body-sm text-on-surface-variant tabular-nums">0988112233 · 4 khách · Mã giảm giá</p>
+          <div class="flex items-center justify-between pt-gutter-xs">
+            <span class="px-gutter-sm py-0.5 rounded-full bg-surface-container text-on-surface font-label text-label-sm">Vân Anh</span>
+            <span class="font-label text-label-lg text-primary tabular-nums">800.000đ</span>
+          </div>
+        </article>
+      </div>
+    </main>
+
+    <!-- Order Detail Drawer (Mobile) -->
+    <div id="order-drawer-mobile" class="hidden fixed inset-0 z-50 bg-on-surface/30 flex items-end">
+      <div class="w-full rounded-t-xl bg-surface p-gutter-lg flex flex-col gap-gutter-md max-h-[751px] overflow-y-auto" data-stitch-vh="max-h-[751px]===max-h-[85vh]">
+        <div class="flex items-center justify-between">
+          <h2 class="font-headline text-headline-md text-on-surface tabular-nums">Đơn #VAT8K2M9</h2>
+          <button type="button" onclick="document.getElementById(&#39;order-drawer-mobile&#39;).classList.add(&#39;hidden&#39;)" class="w-10 h-10 flex items-center justify-center"><span class="material-symbols-outlined">close</span></button>
+        </div>
+        <div class="text-body-sm flex flex-col gap-gutter-xs">
+          <p><strong>Khách:</strong> Nguyễn Thảo Anh · 0912345678</p>
+          <p><strong>Chặng:</strong> 09/01 đi 09:00 &amp; về tối · Nhà hát Lớn (2 khách)</p>
+          <p><strong>Thanh toán:</strong> VietQR 390.000đ lúc 08:41</p>
+        </div>
+        <div class="rounded-md bg-surface-container p-gutter-sm flex flex-col gap-gutter-xs">
+          <div class="flex items-center justify-between">
+            <span class="text-body-sm">Phụ trách: <strong>Thắm</strong></span>
+            <button type="button" class="text-label-md text-primary">Đổi người phụ trách</button>
+          </div>
+          <p class="text-label-sm text-on-surface-variant">Nhật ký: Gán cho Thắm qua link ?ref=tham (08:38)</p>
+        </div>
+        <div class="grid grid-cols-3 gap-gutter-xs">
+          <button type="button" class="min-h-[48px] rounded-md border border-outline font-label text-label-sm">Đổi vé</button>
+          <button type="button" class="min-h-[48px] rounded-md border border-primary text-primary font-label text-label-sm">Huỷ đơn</button>
+          <button type="button" class="min-h-[48px] rounded-md border border-outline font-label text-label-sm">Hoàn tiền</button>
+        </div>
+      </div>
+    </div>
+
+    <nav class="fixed bottom-0 inset-x-0 z-30 bg-surface border-t border-outline h-16 grid grid-cols-5">
+      <a href="#" class="flex flex-col items-center justify-center text-on-surface-variant"><span class="material-symbols-outlined">dashboard</span><span class="text-label-sm">Tổng quan</span></a>
+      <a href="#" class="flex flex-col items-center justify-center text-primary"><span class="material-symbols-outlined">confirmation_number</span><span class="text-label-sm">Đơn hàng</span></a>
+      <a href="#" class="flex flex-col items-center justify-center text-on-surface-variant"><span class="material-symbols-outlined">directions_bus</span><span class="text-label-sm">Xếp xe</span></a>
+      <a href="#" class="flex flex-col items-center justify-center text-on-surface-variant"><span class="material-symbols-outlined">how_to_reg</span><span class="text-label-sm">Điểm danh</span></a>
+      <a href="#" class="flex flex-col items-center justify-center text-on-surface-variant"><span class="material-symbols-outlined">menu</span><span class="text-label-sm">Thêm</span></a>
+    </nav>
+  </div>
+
+
+</body></html>
