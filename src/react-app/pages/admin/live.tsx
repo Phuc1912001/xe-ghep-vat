@@ -3,7 +3,7 @@ import { formatNumber } from "@shared/format";
 import type { AdminConcert, LiveBoard } from "@shared/types";
 import { NumberTicker } from "@/components/number-ticker";
 import { EmptyState, Skeleton } from "@/components/ui/card";
-import { Select } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { useApi } from "@/hooks/use-api";
 import { useNow } from "@/hooks/use-now";
 import { cn } from "@/lib/utils";
@@ -22,13 +22,14 @@ export default function Live() {
 	return (
 		<>
 			<PageHeader title="Điểm danh trực tiếp">
-				<Select value={legId ?? ""} onChange={(e) => setPicked(Number(e.target.value))} className="w-full md:w-96">
-					{(concerts.data ? legOptions(concerts.data) : []).map((o) => (
-						<option key={o.id} value={o.id}>
-							{o.label}
-						</option>
-					))}
-				</Select>
+				<Select
+					aria-label="Chọn ca xe"
+					placeholder="Chọn ca xe…"
+					value={legId}
+					onValueChange={(v) => setPicked(Number(v))}
+					className="w-full md:w-96"
+					options={(concerts.data ? legOptions(concerts.data) : []).map((o) => ({ value: String(o.id), label: o.label }))}
+				/>
 			</PageHeader>
 			{!b ? (
 				<Skeleton className="h-64 w-full" />

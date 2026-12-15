@@ -1,13 +1,14 @@
 import { Hono, type Context } from "hono";
-import { and, asc, desc, eq, gt, ilike, isNull, lt, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gt, ilike, inArray, lt, or, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { formatDateTime } from "@shared/format";
 import { normalizePhone } from "@shared/phone";
-import { DIRECTION_LABEL, ORDER_STATUS_LABEL, OWNER_SOURCE_LABEL, type AdminOrderDetail, type ChangeKind } from "@shared/types";
+import { DIRECTION_LABEL, ORDER_STATUS_LABEL, OWNER_SOURCE_LABEL, type AdminOrderDetail, type ChangeKind, type OwnerSource } from "@shared/types";
 import { schema } from "../../db";
 import { requireStaff } from "../../lib/auth";
 import { seatLeg } from "../../lib/durable";
 import { csvResponse } from "../../lib/csv";
+import { idListParam, listParam, ownerFilter } from "../../lib/filters";
 import { HttpError, notFound } from "../../lib/errors";
 import { closeOrder, markOrderPaid, writeAudit } from "../../lib/orders";
 import type { AppEnv } from "../../types";
@@ -21,19 +22,26 @@ const { auditLogs, changeRequests, concerts, customers, orderLegs, orders, payme
 function filters(c: Context<AppEnv>): SQL | undefined {
 	const q = c.req.query();
 	const conds: (SQL | undefined)[] = [];
-	if (Number(q.concertId)) conds.push(eq(orders.concertId, Number(q.concertId)));
-	if (q.status === "pending") conds.push(and(eq(orders.status, "pending"), gt(orders.holdExpiresAt, sql`now()`)));
-	else if (q.status === "expired")
-		conds.push(or(eq(orders.status, "expired"), and(eq(orders.status, "pending"), lt(orders.holdExpiresAt, sql`now()`))));
-	else if (q.status && ["paid", "cancelled", "refunded"].includes(q.status))
-		conds.push(eq(orders.status, q.status as "paid"));
-	if (q.ownerId === "none") conds.push(isNull(orders.ownerStaffId));
-	else if (Number(q.ownerId)) conds.push(eq(orders.ownerStaffId, Number(q.ownerId)));
+	const concertIds = idListParam(q.concertId);
+	if (concertIds.length) conds.push(inArray(orders.concertId, concertIds));
+	// Nhiều trạng thái = HOẶC. "Chờ thanh toán" / "Hết hạn" tính theo giờ giữ chỗ.
+	const statusConds = listParam(q.status).map((s) =>
+		s === "pending"
+			? and(eq(orders.status, "pending"), gt(orders.holdExpiresAt, sql`now()`))
+			: s === "expired"
+				? or(eq(orders.status, "expired"), and(eq(orders.status, "pending"), lt(orders.holdExpiresAt, sql`now()`)))
+				: ["paid", "cancelled", "refunded"].includes(s)
+					? eq(orders.status, s as "paid")
+					: undefined,
+	);
+	if (statusConds.some(Boolean)) conds.push(or(...statusConds));
+	conds.push(ownerFilter(orders.ownerStaffId, q.ownerId));
 	if (q.request === "open")
 		conds.push(
 			sql`exists (select 1 from ${changeRequests} where ${changeRequests.orderId} = ${orders.id} and ${changeRequests.resolvedAt} is null)`,
 		);
-	if (q.source && q.source in OWNER_SOURCE_LABEL) conds.push(eq(orders.ownerSource, q.source as "link"));
+	const sources = listParam(q.source).filter((s) => s in OWNER_SOURCE_LABEL) as OwnerSource[];
+	if (sources.length) conds.push(inArray(orders.ownerSource, sources));
 	if (q.q?.trim()) {
 		const term = q.q.trim();
 		const like = `%${term.replace(/[%_]/g, "")}%`;

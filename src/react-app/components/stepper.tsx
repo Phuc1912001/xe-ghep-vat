@@ -11,7 +11,7 @@ export function Stepper({ current }: { current: 1 | 2 | 3 }) {
 				const done = n < current;
 				const active = n === current;
 				return (
-					<div key={label} className="flex flex-1 items-center gap-2">
+					<div key={label} className={cn("flex items-center gap-2", active ? "flex-[1_0_auto]" : "min-w-0 flex-1")}>
 						<span
 							className={cn(
 								"flex size-7 shrink-0 items-center justify-center rounded-full text-label-md transition-colors duration-200",
@@ -22,7 +22,7 @@ export function Stepper({ current }: { current: 1 | 2 | 3 }) {
 						>
 							{done ? <Check className="size-4" /> : n}
 						</span>
-						<span className={cn("truncate text-label-md", active ? "text-foreground" : "text-muted-foreground")}>{label}</span>
+						<span className={cn("truncate text-label-md", active ? "shrink-0 text-foreground" : "hidden text-muted-foreground sm:inline")}>{label}</span>
 						{n < STEPS.length && <span className={cn("h-0.5 min-w-3 flex-1 rounded-full", done ? "bg-primary" : "bg-muted")} />}
 					</div>
 				);

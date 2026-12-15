@@ -8,7 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, Skeleton, Spinner } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
-import { Field, Input, Select } from "@/components/ui/input";
+import { Field, Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { useApi } from "@/hooks/use-api";
 import { api, errorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -173,15 +174,27 @@ function ConcertForm({ initial, id, onSaved, onCancel }: { initial: Form; id: nu
 				{f.legs.map((l, i) => (
 					<div key={l.id ?? `new-${i}`} className="grid grid-cols-[60px_1fr_1fr] gap-2 rounded-md border border-border p-2 sm:grid-cols-[60px_110px_110px_1fr_90px_40px]">
 						<Input type="number" min={1} aria-label="Ngày thứ" value={l.dayNumber} onChange={(e) => setLeg(i, { dayNumber: Number(e.target.value) })} className="h-10 px-2" />
-						<Select aria-label="Chiều" value={l.direction} onChange={(e) => setLeg(i, { direction: e.target.value as Direction })} className="h-10 px-2">
-							<option value="outbound">Chiều đi</option>
-							<option value="return">Chiều về</option>
-						</Select>
-						<Select aria-label="Ca" value={l.shift} onChange={(e) => setLeg(i, { shift: e.target.value as Shift })} className="h-10 px-2">
-							<option value="morning">Ca sáng</option>
-							<option value="afternoon">Ca chiều</option>
-							<option value="evening">Ca tối</option>
-						</Select>
+						<Select
+							aria-label="Chiều"
+							value={l.direction}
+							onValueChange={(v) => setLeg(i, { direction: v as Direction })}
+							className="h-10 px-2"
+							options={[
+								{ value: "outbound", label: "Chiều đi" },
+								{ value: "return", label: "Chiều về" },
+							]}
+						/>
+						<Select
+							aria-label="Ca"
+							value={l.shift}
+							onValueChange={(v) => setLeg(i, { shift: v as Shift })}
+							className="h-10 px-2"
+							options={[
+								{ value: "morning", label: "Ca sáng" },
+								{ value: "afternoon", label: "Ca chiều" },
+								{ value: "evening", label: "Ca tối" },
+							]}
+						/>
 						<Input type="datetime-local" aria-label="Giờ chạy" value={l.departAt} onChange={(e) => setLeg(i, { departAt: e.target.value })} className="col-span-2 h-10 px-2 sm:col-span-1" />
 						<Input type="number" min={1} aria-label="Số chỗ" value={l.capacity} onChange={(e) => setLeg(i, { capacity: Number(e.target.value) })} className="h-10 px-2" />
 						<button type="button" aria-label="Xoá ca" onClick={() => set("legs", f.legs.filter((_, j) => j !== i))} className="flex size-10 items-center justify-center rounded-md text-muted-foreground hover:bg-muted">

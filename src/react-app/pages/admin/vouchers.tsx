@@ -7,7 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState, Skeleton } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
-import { Field, Input, Select } from "@/components/ui/input";
+import { Field, Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { useApi } from "@/hooks/use-api";
 import { useNow } from "@/hooks/use-now";
 import { api, errorMessage } from "@/lib/api";
@@ -73,10 +74,15 @@ function VoucherDialog({ editing, onClose, onSaved }: { editing: VoucherDto | "n
 				</Field>
 				<div className="grid grid-cols-2 gap-3">
 					<Field label="Kiểu giảm">
-						<Select value={f.discountType} onChange={(e) => set("discountType", e.target.value as Form["discountType"])}>
-							<option value="amount">Số tiền</option>
-							<option value="percent">Phần trăm</option>
-						</Select>
+						<Select
+							aria-label="Kiểu giảm"
+							value={f.discountType}
+							onValueChange={(v) => set("discountType", v as Form["discountType"])}
+							options={[
+								{ value: "amount", label: "Số tiền" },
+								{ value: "percent", label: "Phần trăm" },
+							]}
+						/>
 					</Field>
 					<Field label={f.discountType === "percent" ? "Giảm (%)" : "Giảm (đồng)"} required>
 						<Input
@@ -91,14 +97,12 @@ function VoucherDialog({ editing, onClose, onSaved }: { editing: VoucherDto | "n
 					</Field>
 				</div>
 				<Field label="Nhân viên giữ mã" hint="Khách dùng mã sẽ được tính cho nhân viên này nếu chưa có người phụ trách">
-					<Select value={f.ownerStaffId} onChange={(e) => set("ownerStaffId", e.target.value)}>
-						<option value="">Không ai (mã chung)</option>
-						{owners.data?.map((s) => (
-							<option key={s.id} value={s.id}>
-								{s.name}
-							</option>
-						))}
-					</Select>
+					<Select
+						aria-label="Nhân viên giữ mã"
+						value={f.ownerStaffId}
+						onValueChange={(v) => set("ownerStaffId", v)}
+						options={[{ value: "", label: "Không ai (mã chung)" }, ...(owners.data ?? []).map((s) => ({ value: String(s.id), label: s.name }))]}
+					/>
 				</Field>
 				<div className="grid grid-cols-2 gap-3">
 					<Field label="Số lượt tối đa" hint="Để trống = không giới hạn">

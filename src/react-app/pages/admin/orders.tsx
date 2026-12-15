@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { formatDateTime, formatVnd } from "@shared/format";
 import {
 	CHANGE_KIND_LABEL,
+	ORDER_STATUS_LABEL,
 	OWNER_SOURCE_LABEL,
 	type AdminConcert,
 	type AdminOrderDetail,
@@ -16,7 +17,9 @@ import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton, Spinner } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
-import { Input, Select } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
+import { MultiSelect, Select } from "@/components/ui/select";
+import { splitList } from "@/lib/utils";
 import { useApi } from "@/hooks/use-api";
 import { api, errorMessage } from "@/lib/api";
 import { OrdersTable } from "./dashboard";
@@ -58,23 +61,21 @@ function ChangeTicketDialog({
 				<p className="text-body-sm text-muted-foreground">{legLabel(leg)}</p>
 				<label className="flex flex-col gap-1">
 					<span className="text-label-md">Ca xe</span>
-					<Select value={tripLegId ?? leg.tripLegId} onChange={(e) => setTripLegId(Number(e.target.value))}>
-						{siblings.map((l) => (
-							<option key={l.id} value={l.id}>
-								{legLabel(l)} · còn {l.remaining} chỗ
-							</option>
-						))}
-					</Select>
+					<Select
+						aria-label="Ca xe"
+						value={tripLegId ?? leg.tripLegId}
+						onValueChange={(v) => setTripLegId(Number(v))}
+						options={siblings.map((l) => ({ value: String(l.id), label: legLabel(l), hint: `Còn ${l.remaining} chỗ` }))}
+					/>
 				</label>
 				<label className="flex flex-col gap-1">
 					<span className="text-label-md">{leg.direction === "outbound" ? "Điểm đón" : "Điểm trả"}</span>
-					<Select value={pointId ?? leg.pickupPointId} onChange={(e) => setPointId(Number(e.target.value))}>
-						{usable.map((p) => (
-							<option key={p.id} value={p.id}>
-								{p.district} · {p.name}
-							</option>
-						))}
-					</Select>
+					<Select
+						aria-label={leg.direction === "outbound" ? "Điểm đón" : "Điểm trả"}
+						value={pointId ?? leg.pickupPointId}
+						onValueChange={(v) => setPointId(Number(v))}
+						options={usable.map((p) => ({ value: String(p.id), label: p.name, group: p.district }))}
+					/>
 				</label>
 				<p className="text-body-sm text-muted-foreground">Đổi vé sẽ gỡ khách khỏi xe đã xếp (nếu có) để xếp lại.</p>
 				<Button
@@ -232,17 +233,10 @@ function OrderDetail({ id, onChanged }: { id: number; onChanged: () => void }) {
 					<Select
 						value={o.ownerStaffId ?? ""}
 						disabled={busy === "owner"}
-						onChange={(e) =>
-							act("owner", "Đã đổi người phụ trách", "Đổi người phụ trách đơn này?", { ownerStaffId: e.target.value ? Number(e.target.value) : null })
-						}
-					>
-						<option value="">Chung</option>
-						{owners.data.map((s) => (
-							<option key={s.id} value={s.id}>
-								{s.name}
-							</option>
-						))}
-					</Select>
+						aria-label="Người phụ trách"
+						onValueChange={(v) => act("owner", "Đã đổi người phụ trách", "Đổi người phụ trách đơn này?", { ownerStaffId: v ? Number(v) : null })}
+						options={[{ value: "", label: "Chung" }, ...owners.data.map((s) => ({ value: String(s.id), label: s.name }))]}
+					/>
 				)}
 			</section>
 			{me.role === "admin" && (
@@ -348,43 +342,39 @@ export default function Orders() {
 					<Search className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted-foreground" />
 					<Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm tên, SĐT, mã…" className="pl-10" type="search" />
 				</div>
-				<Select value={params.get("concertId") ?? ""} onChange={(e) => setFilter("concertId", e.target.value)}>
-					<option value="">Mọi concert</option>
-					{concerts.data?.map((c) => (
-						<option key={c.id} value={c.id}>
-							{c.name}
-						</option>
-					))}
-				</Select>
-				<Select value={params.get("status") ?? ""} onChange={(e) => setFilter("status", e.target.value)}>
-					<option value="">Trạng thái: Tất cả</option>
-					<option value="paid">Đã thanh toán</option>
-					<option value="pending">Chờ thanh toán</option>
-					<option value="expired">Hết hạn</option>
-					<option value="cancelled">Đã huỷ</option>
-					<option value="refunded">Đã hoàn tiền</option>
-				</Select>
-				<Select value={params.get("ownerId") ?? ""} onChange={(e) => setFilter("ownerId", e.target.value)}>
-					<option value="">Phụ trách: Tất cả</option>
-					{owners.data?.map((s) => (
-						<option key={s.id} value={s.id}>
-							{s.name}
-						</option>
-					))}
-					<option value="none">Chung</option>
-				</Select>
-				<Select value={params.get("request") ?? ""} onChange={(e) => setFilter("request", e.target.value)}>
-					<option value="">Đổi vé: Tất cả</option>
-					<option value="open">Đổi vé: Đang chờ xử lý</option>
-				</Select>
-				<Select value={params.get("source") ?? ""} onChange={(e) => setFilter("source", e.target.value)}>
-					<option value="">Nguồn: Tất cả</option>
-					{(Object.keys(OWNER_SOURCE_LABEL) as OwnerSource[]).map((s) => (
-						<option key={s} value={s}>
-							{OWNER_SOURCE_LABEL[s]}
-						</option>
-					))}
-				</Select>
+				<MultiSelect
+					placeholder="Concert"
+					values={splitList(params.get("concertId"))}
+					onValuesChange={(v) => setFilter("concertId", v.join(","))}
+					options={(concerts.data ?? []).map((c) => ({ value: String(c.id), label: c.name }))}
+				/>
+				<MultiSelect
+					placeholder="Trạng thái"
+					values={splitList(params.get("status"))}
+					onValuesChange={(v) => setFilter("status", v.join(","))}
+					options={(["paid", "pending", "expired", "cancelled", "refunded"] as const).map((s) => ({ value: s, label: ORDER_STATUS_LABEL[s] }))}
+				/>
+				<MultiSelect
+					placeholder="Phụ trách"
+					values={splitList(params.get("ownerId"))}
+					onValuesChange={(v) => setFilter("ownerId", v.join(","))}
+					options={[...(owners.data ?? []).map((s) => ({ value: String(s.id), label: s.name })), { value: "none", label: "Chung" }]}
+				/>
+				<Select
+					aria-label="Lọc yêu cầu đổi vé"
+					value={params.get("request") ?? ""}
+					onValueChange={(v) => setFilter("request", v)}
+					options={[
+						{ value: "", label: "Đổi vé: Tất cả" },
+						{ value: "open", label: "Đổi vé: Đang chờ xử lý" },
+					]}
+				/>
+				<MultiSelect
+					placeholder="Nguồn"
+					values={splitList(params.get("source"))}
+					onValuesChange={(v) => setFilter("source", v.join(","))}
+					options={(Object.keys(OWNER_SOURCE_LABEL) as OwnerSource[]).map((s) => ({ value: s, label: OWNER_SOURCE_LABEL[s] }))}
+				/>
 			</div>
 			{list.loading ? <Skeleton className="h-80 w-full" /> : <OrdersTable rows={list.data?.rows ?? []} onOpen={setOpenId} />}
 			<div className="mt-4 flex items-center justify-between text-body-sm text-muted-foreground">

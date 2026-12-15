@@ -8,10 +8,6 @@ export function Input({ className, ...props }: React.ComponentProps<"input">) {
 	return <input className={cn(inputClass, className)} {...props} />;
 }
 
-export function Select({ className, ...props }: React.ComponentProps<"select">) {
-	return <select className={cn(inputClass, "appearance-none bg-[length:20px] bg-[right_12px_center] bg-no-repeat pr-10 select-chevron", className)} {...props} />;
-}
-
 export function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
 	return <textarea className={cn(inputClass, "h-auto min-h-24 py-3", className)} {...props} />;
 }

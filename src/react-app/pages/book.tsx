@@ -12,7 +12,7 @@ import { NumberTicker } from "@/components/number-ticker";
 import { Stepper } from "@/components/stepper";
 import { Button } from "@/components/ui/button";
 import { Card, EmptyState, Skeleton } from "@/components/ui/card";
-import { Select } from "@/components/ui/input";
+import { Select, type SelectOption } from "@/components/ui/select";
 import { useApi } from "@/hooks/use-api";
 import { choiceKey, loadDraft, saveDraft, type BookingDraft } from "@/lib/booking";
 import { cn, haptic } from "@/lib/utils";
@@ -55,26 +55,11 @@ export function LegLine({ s, pax }: { s: LegSummary; pax: number }) {
 	);
 }
 
-function PickupOptions({ points }: { points: PickupPointDto[] }) {
-	const groups = useMemo(() => {
-		const m = new Map<string, PickupPointDto[]>();
-		for (const p of points) m.set(p.district, [...(m.get(p.district) ?? []), p]);
-		return [...m.entries()];
-	}, [points]);
-	return (
-		<>
-			<option value="">Chọn điểm…</option>
-			{groups.map(([d, ps]) => (
-				<optgroup key={d} label={d}>
-					{ps.map((p) => (
-						<option key={p.id} value={p.id}>
-							{d} · {p.name}
-						</option>
-					))}
-				</optgroup>
-			))}
-		</>
-	);
+/** Điểm đón gom theo quận (các điểm cùng quận đứng liền nhau). */
+function pickupOptions(points: PickupPointDto[]): SelectOption[] {
+	const m = new Map<string, PickupPointDto[]>();
+	for (const p of points) m.set(p.district, [...(m.get(p.district) ?? []), p]);
+	return [...m.entries()].flatMap(([d, ps]) => ps.map((p) => ({ value: String(p.id), label: p.name, group: d, hint: p.address || undefined })));
 }
 
 function DirectionBlock({
@@ -155,12 +140,14 @@ function DirectionBlock({
 						</button>
 					</div>
 					<Select
-						value={choice.pickupPointId ?? ""}
-						aria-invalid={error && !choice.pickupPointId}
-						onChange={(e) => onPoint(e.target.value ? Number(e.target.value) : null)}
-					>
-						<PickupOptions points={usable} />
-					</Select>
+						aria-label={direction === "outbound" ? "Điểm đón" : "Điểm trả"}
+						placeholder="Chọn điểm…"
+						value={choice.pickupPointId}
+						invalid={error && !choice.pickupPointId}
+						onValueChange={(v) => onPoint(v ? Number(v) : null)}
+						options={pickupOptions(usable)}
+						searchAfter={6}
+					/>
 					{error && !choice.pickupPointId && <span className="text-body-sm text-primary">Chọn {direction === "outbound" ? "điểm đón" : "điểm trả"}</span>}
 				</div>
 			)}

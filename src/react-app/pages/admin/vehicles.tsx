@@ -8,7 +8,8 @@ import type { AdminConcert, AssignmentCard, VehicleBoard, VehicleInput, VehicleR
 import { Button } from "@/components/ui/button";
 import { EmptyState, Skeleton, Spinner } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
-import { Field, Input, Select } from "@/components/ui/input";
+import { Field, Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { useApi } from "@/hooks/use-api";
 import { api, errorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -181,13 +182,14 @@ export default function Vehicles() {
 	return (
 		<>
 			<PageHeader title="Xếp xe">
-				<Select value={legId ?? ""} onChange={(e) => setLegId(Number(e.target.value))} className="w-full md:w-96">
-					{options.map((o) => (
-						<option key={o.id} value={o.id}>
-							{o.label}
-						</option>
-					))}
-				</Select>
+				<Select
+					aria-label="Chọn ca xe"
+					placeholder="Chọn ca xe…"
+					value={legId}
+					onValueChange={(v) => setLegId(Number(v))}
+					className="w-full md:w-96"
+					options={options.map((o) => ({ value: String(o.id), label: o.label }))}
+				/>
 				<Button variant="outline" onClick={() => setAdding({ ...EMPTY_VEHICLE })} disabled={!legId}>
 					<Plus /> Thêm xe thuê
 				</Button>
@@ -287,11 +289,12 @@ export default function Vehicles() {
 							<Input value={adding.operatorName} onChange={(e) => setAdding({ ...adding, operatorName: e.target.value })} />
 						</Field>
 						<Field label="Loại xe">
-							<Select value={adding.seatType} onChange={(e) => setAdding({ ...adding, seatType: Number(e.target.value) })}>
-								<option value={16}>16 chỗ</option>
-								<option value={29}>29 chỗ</option>
-								<option value={45}>45 chỗ</option>
-							</Select>
+							<Select
+								aria-label="Loại xe"
+								value={adding.seatType}
+								onValueChange={(v) => setAdding({ ...adding, seatType: Number(v) })}
+								options={[16, 29, 45].map((n) => ({ value: String(n), label: `${n} chỗ` }))}
+							/>
 						</Field>
 						<Field label="Biển số">
 							<Input value={adding.plate} onChange={(e) => setAdding({ ...adding, plate: e.target.value.toUpperCase() })} placeholder="29B-123.45" />

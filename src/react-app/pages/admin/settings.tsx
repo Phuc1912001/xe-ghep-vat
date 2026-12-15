@@ -7,7 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
-import { Field, Input, Select } from "@/components/ui/input";
+import { Field, Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { useApi } from "@/hooks/use-api";
 import { api, errorMessage } from "@/lib/api";
 import { PageHeader, Table, Td, Th, useMe } from "./shared";
@@ -86,13 +87,12 @@ function StaffDialog({ editing, onClose, onSaved }: { editing: StaffDto | "new";
 				</Field>
 				<div className="grid grid-cols-2 gap-3">
 					<Field label="Vai trò">
-						<Select value={f.role} onChange={(e) => set("role", e.target.value as StaffRole)}>
-							{(Object.keys(ROLE_LABEL) as StaffRole[]).map((r) => (
-								<option key={r} value={r}>
-									{ROLE_LABEL[r]}
-								</option>
-							))}
-						</Select>
+						<Select
+							aria-label="Vai trò"
+							value={f.role}
+							onValueChange={(v) => set("role", v as StaffRole)}
+							options={(Object.keys(ROLE_LABEL) as StaffRole[]).map((r) => ({ value: r, label: ROLE_LABEL[r] }))}
+						/>
 					</Field>
 					<Field label="Số điện thoại">
 						<Input type="tel" inputMode="tel" value={f.phone} onChange={(e) => set("phone", e.target.value)} />

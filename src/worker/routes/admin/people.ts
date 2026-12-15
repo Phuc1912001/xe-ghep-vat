@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { and, asc, desc, eq, gte, ilike, isNull, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gte, ilike, ne, or, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { normalizePhone } from "@shared/phone";
 import type { CustomerDetail, CustomerRow, ReferralData, StaffDto, VoucherDto } from "@shared/types";
@@ -9,6 +9,7 @@ import { HttpError, notFound } from "../../lib/errors";
 import { writeAudit } from "../../lib/orders";
 import { hashPassword } from "../../lib/password";
 import type { AppEnv } from "../../types";
+import { ownerFilter } from "../../lib/filters";
 import { parse } from "../public";
 
 const { concerts, customers, orders, staff, vouchers } = schema;
@@ -80,8 +81,7 @@ export const peopleRoutes = new Hono<AppEnv>()
 		const q = c.req.query();
 		const conds: (SQL | undefined)[] = [];
 		if (me.role !== "admin") conds.push(eq(customers.ownerStaffId, me.id));
-		else if (q.ownerId === "none") conds.push(isNull(customers.ownerStaffId));
-		else if (Number(q.ownerId)) conds.push(eq(customers.ownerStaffId, Number(q.ownerId)));
+		else conds.push(ownerFilter(customers.ownerStaffId, q.ownerId));
 		if (q.q?.trim()) {
 			const like = `%${q.q.trim().replace(/[%_]/g, "")}%`;
 			const phone = normalizePhone(q.q);

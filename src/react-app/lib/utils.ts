@@ -43,3 +43,8 @@ export function zaloLink(phone: string, zalo: string | null) {
 	const digits = zalo?.replace(/[\s.-]/g, "").match(/0\d{9}/)?.[0];
 	return `https://zalo.me/${digits ?? phone.replace(/\D/g, "")}`;
 }
+
+/** Đọc danh sách "a,b,c" từ URL. */
+export function splitList(v: string | null | undefined): string[] {
+	return v ? v.split(",").filter(Boolean) : [];
+}

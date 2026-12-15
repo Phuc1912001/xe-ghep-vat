@@ -6,7 +6,8 @@ import { formatPhone } from "@shared/phone";
 import type { CustomerDetail, CustomerRow } from "@shared/types";
 import { StatusBadge } from "@/components/ui/badge";
 import { EmptyState, Skeleton, Spinner } from "@/components/ui/card";
-import { Input, Select } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
+import { MultiSelect, Select } from "@/components/ui/select";
 import { useApi } from "@/hooks/use-api";
 import { api, errorMessage } from "@/lib/api";
 import { zaloLink } from "@/lib/utils";
@@ -64,8 +65,9 @@ function CustomerPanel({ id, onClose, onChanged }: { id: number | null; onClose:
 							<Select
 								disabled={saving}
 								value={d.ownerStaffId ?? ""}
-								onChange={async (e) => {
-									const ownerStaffId = e.target.value ? Number(e.target.value) : null;
+								options={[{ value: "", label: "Chung (chưa ai giữ)" }, ...owners.data.map((s) => ({ value: String(s.id), label: s.name }))]}
+								onValueChange={async (v) => {
+									const ownerStaffId = v ? Number(v) : null;
 									setSaving(true);
 									try {
 										await api(`/admin/customers/${d.id}/owner`, { body: { ownerStaffId } });
@@ -78,14 +80,7 @@ function CustomerPanel({ id, onClose, onChanged }: { id: number | null; onClose:
 										setSaving(false);
 									}
 								}}
-							>
-								<option value="">Chung (chưa ai giữ)</option>
-								{owners.data.map((s) => (
-									<option key={s.id} value={s.id}>
-										{s.name}
-									</option>
-								))}
-							</Select>
+							/>
 						) : (
 							<span className="text-body-md">{d.ownerName ?? "Chung"}</span>
 						)}
@@ -121,12 +116,12 @@ export default function Customers() {
 	const { me } = useMe();
 	const [q, setQ] = useState("");
 	const [search, setSearch] = useState("");
-	const [ownerId, setOwnerId] = useState("");
+	const [ownerIds, setOwnerIds] = useState<string[]>([]);
 	const [openId, setOpenId] = useState<number | null>(null);
 	const owners = useApi<{ id: number; name: string }[]>(me.role === "admin" ? "/admin/owners" : null);
 	const params = new URLSearchParams();
 	if (search) params.set("q", search);
-	if (ownerId) params.set("ownerId", ownerId);
+	if (ownerIds.length) params.set("ownerId", ownerIds.join(","));
 	const list = useApi<CustomerRow[]>(`/admin/customers?${params}`);
 
 	return (
@@ -144,15 +139,13 @@ export default function Customers() {
 					<Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm tên hoặc số điện thoại" className="pl-9" type="search" />
 				</form>
 				{me.role === "admin" && (
-					<Select value={ownerId} onChange={(e) => setOwnerId(e.target.value)} className="md:w-56">
-						<option value="">Tất cả nhân viên</option>
-						<option value="none">Chung (chưa ai giữ)</option>
-						{owners.data?.map((s) => (
-							<option key={s.id} value={s.id}>
-								{s.name}
-							</option>
-						))}
-					</Select>
+					<MultiSelect
+						placeholder="Phụ trách"
+						values={ownerIds}
+						onValuesChange={setOwnerIds}
+						className="md:w-64"
+						options={[...(owners.data ?? []).map((s) => ({ value: String(s.id), label: s.name })), { value: "none", label: "Chung (chưa ai giữ)" }]}
+					/>
 				)}
 			</div>
 			{!list.data ? (

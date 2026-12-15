@@ -8,7 +8,8 @@ import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, Skeleton } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
-import { Field, Input, Select } from "@/components/ui/input";
+import { Field, Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { useApi } from "@/hooks/use-api";
 import { downloadUrl, Kpi, PageHeader, Table, Td, Th } from "./shared";
 
@@ -114,14 +115,13 @@ export default function Dashboard() {
 				<Button variant="outline" onClick={() => setExporting(true)}>
 					<Download /> Xuất doanh thu
 				</Button>
-				<Select value={concertId} onChange={(e) => setConcertId(e.target.value)} className="w-64">
-					<option value="">Tất cả concert</option>
-					{concerts.data?.map((c) => (
-						<option key={c.id} value={c.id}>
-							{c.name}
-						</option>
-					))}
-				</Select>
+				<Select
+					aria-label="Concert"
+					value={concertId}
+					onValueChange={setConcertId}
+					className="w-64"
+					options={[{ value: "", label: "Tất cả concert" }, ...(concerts.data ?? []).map((c) => ({ value: String(c.id), label: c.name }))]}
+				/>
 			</PageHeader>
 
 			{!d ? (
