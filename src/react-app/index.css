@@ -1,0 +1,13 @@
+:root {
+	font-family: "Be Vietnam Pro", system-ui, sans-serif;
+	color: #18181b;
+	background: #ffffff;
+}
+
+body {
+	margin: 0;
+}
+
+main {
+	padding: 24px;
+}

@@ -1,0 +1,32 @@
+# Xe Ghép VAT – hướng dẫn cho Claude
+
+Đọc `docs/PLAN.md` trước khi làm bất cứ việc gì. Đó là nguồn sự thật về tính năng, quy tắc nghiệp vụ, dữ liệu và công nghệ.
+Giao diện mẫu nằm trong `designs/` (HTML + Tailwind xuất từ Google Stitch, mỗi màn hình một file). Dùng làm mẫu nhìn, không chép nguyên.
+
+## Công nghệ (không tự ý đổi)
+- Một repo, một Cloudflare Worker: FE React + Vite + TypeScript trong `src/react-app`, BE Hono trong `src/worker`, kiểu dùng chung trong `src/shared`.
+- Tailwind CSS + shadcn/ui, font Be Vietnam Pro, icon Lucide, chuyển động bằng Motion.
+- PostgreSQL trên Neon (Singapore), Drizzle ORM, migration trong `drizzle/`.
+- Giữ ghế: Durable Object mỗi chặng. Điểm danh trực tiếp: Durable Object mỗi xe + WebSocket.
+- Không dùng Next.js, không dùng Vercel.
+
+## Màu sắc (đỏ mận)
+- Chính `#BE123C`, đậm `#9F1239`, viền `#FECDD3`, nền nhạt `#FFF1F2`
+- Chữ `#18181B`, chữ phụ `#71717A`, viền mảnh `#F4F4F5`
+- Xanh `#16A34A` chỉ cho "Đã thanh toán", "Đã điểm danh"
+Khai báo thành biến màu Tailwind (`primary`, `primary-dark`, `primary-light`, `primary-soft`), không viết mã màu cứng trong component.
+
+## Quy tắc nghiệp vụ quan trọng
+- Giá cố định: 100.000đ/khách/chiều, 200.000đ hai chiều. Không phụ phí.
+- Người phụ trách đơn: link giới thiệu bấm sau cùng thắng và khách chuyển sang người đó; không có link thì giữ người đang giữ khách (theo SĐT); không có gì thì là "Chung". Đơn cũ giữ nguyên người cũ.
+- Điểm danh: theo SĐT người đặt, một lần cho cả đơn; chỉ khớp khi đơn đã thanh toán và được xếp vào đúng xe của chặng đó; mở từ 2 giờ trước giờ chạy.
+- Xe là xe thuê 16 / 29 / 45 chỗ, nhập theo từng chặng.
+
+## Cách làm việc
+- Làm theo từng giai đoạn trong PLAN.md, mỗi lần một tính năng nhỏ. Không viết cả app trong một lần.
+- Trước khi code một tính năng: nêu ngắn gọn sẽ làm gì, file nào thay đổi.
+- Sau khi code: chạy `npm run build` và test; sửa hết lỗi TypeScript trước khi báo xong.
+- Mọi chữ hiển thị bằng tiếng Việt. Tiền định dạng `100.000đ`.
+- Ưu tiên điện thoại trước (390px), rồi iPad (834px), rồi máy tính (1440px).
+- Không commit `.dev.vars`, `.env` hay bất kỳ mật khẩu / khoá API nào.
+- Mỗi thay đổi bảng dữ liệu phải có file migration Drizzle.
