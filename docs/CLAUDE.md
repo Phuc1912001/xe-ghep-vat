@@ -14,6 +14,7 @@ Giao diện mẫu nằm trong `designs/` (HTML + Tailwind xuất từ Google Sti
 - Chính `#BE123C`, đậm `#9F1239`, viền `#FECDD3`, nền nhạt `#FFF1F2`
 - Chữ `#18181B`, chữ phụ `#71717A`, viền mảnh `#F4F4F5`
 - Xanh `#16A34A` chỉ cho "Đã thanh toán", "Đã điểm danh"
+- Vàng cam `#D97706` (nền `#FFFBEB`) chỉ cho trạng thái chờ, ví dụ "Chờ thanh toán"
 Khai báo thành biến màu Tailwind (`primary`, `primary-dark`, `primary-light`, `primary-soft`), không viết mã màu cứng trong component.
 
 ## Quy tắc nghiệp vụ quan trọng

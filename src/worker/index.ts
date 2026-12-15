@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import type { HealthResponse } from "../shared/types";
+import type { HealthResponse } from "@shared/types";
 
 const app = new Hono<{ Bindings: Env }>();
 

@@ -1,13 +1,130 @@
-:root {
-	font-family: "Be Vietnam Pro", system-ui, sans-serif;
-	color: #18181b;
-	background: #ffffff;
+/* Font Be Vietnam Pro tự host (không gọi Google Fonts) */
+@import "@fontsource/be-vietnam-pro/400.css";
+@import "@fontsource/be-vietnam-pro/500.css";
+@import "@fontsource/be-vietnam-pro/600.css";
+@import "@fontsource/be-vietnam-pro/700.css";
+
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/*
+ * Bảng màu và kích thước theo docs/CLAUDE.md + designs/design-system.md.
+ * Component chỉ dùng tên biến (bg-primary, text-muted-foreground…), không viết mã màu cứng.
+ */
+@theme {
+	/* Đỏ mận */
+	--color-primary: #be123c;
+	--color-primary-dark: #9f1239;
+	--color-primary-light: #fecdd3;
+	--color-primary-soft: #fff1f2;
+	--color-primary-foreground: #ffffff;
+
+	/* Nền và chữ */
+	--color-background: #ffffff;
+	--color-foreground: #18181b;
+	--color-muted: #f4f4f5;
+	--color-muted-foreground: #71717a;
+	--color-placeholder: #a1a1aa;
+	--color-border: #e4e4e7;
+	--color-hairline: #f4f4f5;
+
+	/* Trạng thái: xanh chỉ cho "Đã thanh toán", "Đã điểm danh"; vàng cam cho "Chờ…" */
+	--color-success: #16a34a;
+	--color-success-soft: #f0fdf4;
+	--color-success-dark: #15803d;
+	--color-warning: #d97706;
+	--color-warning-soft: #fffbeb;
+	--color-warning-dark: #b45309;
+
+	/* Tên biến shadcn/ui, trỏ về bảng màu trên */
+	--color-card: #ffffff;
+	--color-card-foreground: #18181b;
+	--color-popover: #ffffff;
+	--color-popover-foreground: #18181b;
+	--color-secondary: #fff1f2;
+	--color-secondary-foreground: #9f1239;
+	--color-accent: #fff1f2;
+	--color-accent-foreground: #9f1239;
+	--color-destructive: #be123c; /* lỗi dùng chính màu đỏ mận, như trong design */
+	--color-input: #e4e4e7;
+	--color-ring: #fecdd3;
+
+	/* Chữ */
+	--font-sans: "Be Vietnam Pro", system-ui, sans-serif;
+
+	--text-display-lg: 48px;
+	--text-display-lg--line-height: 56px;
+	--text-display-lg--letter-spacing: -0.5px;
+	--text-display-lg--font-weight: 700;
+	--text-display-sm: 32px;
+	--text-display-sm--line-height: 40px;
+	--text-display-sm--letter-spacing: -0.25px;
+	--text-display-sm--font-weight: 700;
+	--text-headline-lg: 24px;
+	--text-headline-lg--line-height: 32px;
+	--text-headline-lg--font-weight: 700;
+	--text-headline-md: 20px;
+	--text-headline-md--line-height: 28px;
+	--text-headline-md--font-weight: 600;
+	--text-headline-sm: 17px;
+	--text-headline-sm--line-height: 24px;
+	--text-headline-sm--font-weight: 600;
+	--text-body-lg: 16px;
+	--text-body-lg--line-height: 24px;
+	--text-body-md: 15px;
+	--text-body-md--line-height: 22px;
+	--text-body-sm: 13px;
+	--text-body-sm--line-height: 18px;
+	--text-label-lg: 15px;
+	--text-label-lg--line-height: 20px;
+	--text-label-lg--font-weight: 600;
+	--text-label-md: 13px;
+	--text-label-md--line-height: 18px;
+	--text-label-md--font-weight: 600;
+	--text-label-sm: 12px;
+	--text-label-sm--line-height: 16px;
+	--text-label-sm--font-weight: 500;
+
+	/* Bo góc: nút/ô nhập 12px, thẻ 16px */
+	--radius-sm: 8px;
+	--radius-md: 12px;
+	--radius-lg: 16px;
+	--radius-xl: 20px;
+
+	/* Bóng rất nhẹ */
+	--shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 4px 16px rgb(0 0 0 / 0.04);
+
+	/* Chuyển động */
+	--ease-enter: cubic-bezier(0.2, 0, 0, 1);
+	--ease-exit: cubic-bezier(0.3, 0, 1, 1);
 }
 
-body {
-	margin: 0;
+@layer base {
+	* {
+		@apply border-border;
+	}
+
+	html {
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	body {
+		@apply bg-background font-sans text-body-md text-foreground antialiased;
+	}
+
+	::placeholder {
+		color: var(--color-placeholder);
+	}
 }
 
-main {
-	padding: 24px;
+/* Tôn trọng "giảm chuyển động" của máy */
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
+	}
 }
