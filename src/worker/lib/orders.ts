@@ -5,11 +5,11 @@
  *   2. Không link, có mã giảm giá riêng của ai: đơn tính cho người đó.
  *   3. Không có gì: giữ người đang giữ khách (theo SĐT); khách mới thì là "Chung".
  */
-import { and, eq, gt, inArray, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import { calcDiscount, calcSubtotal } from "@shared/pricing";
 import { formatWeekdayDate } from "@shared/format";
 import { normalizePhone } from "@shared/phone";
-import { DIRECTION_LABEL, SHIFT_LABEL, type CreateOrderRequest, type OrderView } from "@shared/types";
+import { DIRECTION_LABEL, SHIFT_LABEL, type ChangeKind, type CreateOrderRequest, type OrderView } from "@shared/types";
 import { schema, type Db } from "../db";
 import { newOrderCode } from "./codes";
 import { seatLeg } from "./durable";
@@ -18,6 +18,7 @@ import { paymentInfo } from "./payment";
 
 const {
 	auditLogs,
+	changeRequests,
 	concerts,
 	customers,
 	orderLegs,
@@ -260,6 +261,12 @@ export async function getOrderView(db: Db, env: Env, code: string, phone?: strin
 		.leftJoin(vehicles, eq(vehicles.id, vehicleRuns.vehicleId))
 		.where(eq(orderLegs.orderId, row.order.id))
 		.orderBy(tripLegs.departAt);
+	const [request] = await db
+		.select()
+		.from(changeRequests)
+		.where(and(eq(changeRequests.orderId, row.order.id), isNull(changeRequests.resolvedAt)))
+		.orderBy(desc(changeRequests.createdAt))
+		.limit(1);
 
 	const o = row.order;
 	return {
@@ -288,6 +295,10 @@ export async function getOrderView(db: Db, env: Env, code: string, phone?: strin
 				: null,
 		})),
 		payment: paymentInfo(env, o.totalAmount, o.paymentCode),
+		changeDeadline: row.concert.changeDeadline.toISOString(),
+		changeRequest: request
+			? { kind: request.kind as ChangeKind, message: request.message, createdAt: request.createdAt.toISOString() }
+			: null,
 	};
 }
 
@@ -450,4 +461,40 @@ export async function recordPayment(
 		.onConflictDoNothing()
 		.returning({ id: payments.id });
 	return rows[0]?.id ?? null;
+}
+
+/**
+ * Khách gửi yêu cầu đổi vé. Mỗi đơn chỉ có một yêu cầu đang chờ: gửi lại thì ghi đè nội dung,
+ * để khách bấm nhiều lần không tạo ra nhiều việc cho người xử lý.
+ */
+export async function submitChangeRequest(
+	db: Db,
+	input: { code: string; phone: string; kind: ChangeKind; message: string },
+): Promise<void> {
+	const code = input.code.trim().toUpperCase();
+	const [row] = await db
+		.select({ order: orders, phone: customers.phone, changeDeadline: concerts.changeDeadline })
+		.from(orders)
+		.innerJoin(customers, eq(customers.id, orders.customerId))
+		.innerJoin(concerts, eq(concerts.id, orders.concertId))
+		.where(or(eq(orders.code, code), eq(orders.paymentCode, code)));
+	if (!row || row.phone !== normalizePhone(input.phone)) throw notFound("đơn");
+	const status = row.order.status === "pending" && row.order.holdExpiresAt.getTime() < Date.now() ? "expired" : row.order.status;
+	if (status !== "pending" && status !== "paid") throw new HttpError(409, "Đơn này không còn đổi vé được");
+	if (Date.now() > row.changeDeadline.getTime())
+		throw new HttpError(409, "Đã quá hạn đổi vé. Vui lòng liên hệ hỗ trợ để được giúp.");
+
+	await db.transaction(async (tx) => {
+		const [open] = await tx
+			.select({ id: changeRequests.id })
+			.from(changeRequests)
+			.where(and(eq(changeRequests.orderId, row.order.id), isNull(changeRequests.resolvedAt)))
+			.for("update");
+		if (open)
+			await tx
+				.update(changeRequests)
+				.set({ kind: input.kind, message: input.message, createdAt: new Date() })
+				.where(eq(changeRequests.id, open.id));
+		else await tx.insert(changeRequests).values({ orderId: row.order.id, kind: input.kind, message: input.message });
+	});
 }

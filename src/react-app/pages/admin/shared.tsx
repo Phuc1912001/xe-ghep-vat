@@ -1,5 +1,5 @@
 /** Phần dùng chung của trang quản trị: phiên đăng nhập, bố cục, bảng, panel chi tiết. */
-import { createContext, useContext } from "react";
+import { createContext, lazy, Suspense, useContext } from "react";
 import { NavLink } from "react-router";
 import { Dialog as D } from "radix-ui";
 import {
@@ -34,19 +34,25 @@ export interface NavItem {
 	icon: LucideIcon;
 	roles: StaffRole[];
 	mobile?: boolean;
+	/** Nhãn ngắn cho thanh điều hướng dưới đáy trên điện thoại */
+	short?: string;
+	/** Phím tắt: bấm g rồi phím này */
+	key: string;
 }
 
 export const NAV: NavItem[] = [
-	{ to: "/admin", label: "Tổng quan", icon: LayoutDashboard, roles: ["admin", "sale"], mobile: true },
-	{ to: "/admin/concert", label: "Concert", icon: Music, roles: ["admin"] },
-	{ to: "/admin/don-hang", label: "Đơn hàng", icon: Ticket, roles: ["admin", "sale"], mobile: true },
-	{ to: "/admin/xep-xe", label: "Xếp xe", icon: Bus, roles: ["admin"], mobile: true },
-	{ to: "/admin/diem-danh", label: "Điểm danh", icon: UserCheck, roles: ["admin", "sale"] },
-	{ to: "/admin/khach-hang", label: "Khách hàng", icon: Users, roles: ["admin", "sale"], mobile: true },
-	{ to: "/admin/gioi-thieu", label: "Link giới thiệu", icon: Link2, roles: ["admin", "sale"], mobile: true },
-	{ to: "/admin/ma-giam-gia", label: "Mã giảm giá", icon: Tag, roles: ["admin"] },
-	{ to: "/admin/cai-dat", label: "Cài đặt", icon: Settings, roles: ["admin"] },
+	{ to: "/admin", key: "t", label: "Tổng quan", icon: LayoutDashboard, roles: ["admin", "sale"], mobile: true },
+	{ to: "/admin/concert", key: "c", label: "Concert", icon: Music, roles: ["admin"] },
+	{ to: "/admin/don-hang", key: "d", label: "Đơn hàng", icon: Ticket, roles: ["admin", "sale"], mobile: true },
+	{ to: "/admin/xep-xe", key: "x", label: "Xếp xe", icon: Bus, roles: ["admin"], mobile: true },
+	{ to: "/admin/diem-danh", key: "i", label: "Điểm danh", icon: UserCheck, roles: ["admin", "sale"] },
+	{ to: "/admin/khach-hang", key: "k", label: "Khách hàng", short: "Khách", icon: Users, roles: ["admin", "sale"], mobile: true },
+	{ to: "/admin/gioi-thieu", key: "l", label: "Link giới thiệu", short: "Giới thiệu", icon: Link2, roles: ["admin", "sale"], mobile: true },
+	{ to: "/admin/ma-giam-gia", key: "m", label: "Mã giảm giá", icon: Tag, roles: ["admin"] },
+	{ to: "/admin/cai-dat", key: "s", label: "Cài đặt", icon: Settings, roles: ["admin"] },
 ];
+
+const Shortcuts = lazy(() => import("./shortcuts"));
 
 const ROLE_LABEL: Record<StaffRole, string> = { admin: "Quản trị viên", sale: "Nhân viên", driver: "Phụ xe" };
 
@@ -56,6 +62,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 	const mobileItems = items.filter((n) => n.mobile).slice(0, 5);
 	return (
 		<div className="min-h-dvh bg-muted/40 md:grid md:grid-cols-[240px_1fr]">
+			<Suspense fallback={null}>
+				<Shortcuts items={items} />
+			</Suspense>
 			<aside className="sticky top-0 hidden h-dvh flex-col border-r border-border bg-background md:flex">
 				<div className="flex h-16 items-center gap-2 px-5">
 					<span className="flex size-8 items-center justify-center rounded-sm bg-primary text-primary-foreground">
@@ -80,6 +89,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 						</NavLink>
 					))}
 				</nav>
+				<p className="px-5 pb-3 text-label-sm text-muted-foreground">
+					Bấm <kbd className="rounded-sm border border-border bg-muted px-1 font-sans">?</kbd> để xem phím tắt
+				</p>
 				<div className="flex items-center gap-3 border-t border-border p-4">
 					<span className="flex size-10 items-center justify-center rounded-full bg-primary-soft text-label-lg text-primary">
 						{me.name.slice(0, 1)}
@@ -113,16 +125,16 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 				<main className="mx-auto max-w-[1400px] p-4 md:p-8">{children}</main>
 			</div>
 
-			<nav className="fixed inset-x-0 bottom-0 z-30 grid border-t border-border bg-background md:hidden" style={{ gridTemplateColumns: `repeat(${mobileItems.length}, 1fr)` }}>
+			<nav className="fixed inset-x-0 bottom-0 z-30 grid border-t border-border bg-background md:hidden" style={{ gridTemplateColumns: `repeat(${mobileItems.length}, minmax(0, 1fr))` }}>
 				{mobileItems.map((n) => (
 					<NavLink
 						key={n.to}
 						to={n.to}
 						end={n.to === "/admin"}
-						className={({ isActive }) => cn("flex h-16 flex-col items-center justify-center gap-0.5 text-label-sm", isActive ? "text-primary" : "text-muted-foreground")}
+						className={({ isActive }) => cn("flex h-16 min-w-0 flex-col items-center justify-center gap-0.5 text-label-sm tracking-tight", isActive ? "text-primary" : "text-muted-foreground")}
 					>
 						<n.icon className="size-5" />
-						<span className="truncate">{n.label}</span>
+						<span className="w-full truncate text-center">{n.short ?? n.label}</span>
 					</NavLink>
 				))}
 			</nav>

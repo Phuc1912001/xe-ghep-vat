@@ -4,6 +4,7 @@ import { Download, Search } from "lucide-react";
 import { toast } from "sonner";
 import { formatDateTime, formatVnd } from "@shared/format";
 import {
+	CHANGE_KIND_LABEL,
 	OWNER_SOURCE_LABEL,
 	type AdminConcert,
 	type AdminOrderDetail,
@@ -28,6 +29,7 @@ const ACTION_LABEL: Record<string, string> = {
 	change_owner: "Đổi người phụ trách",
 	change_ticket: "Đổi vé",
 	assign_vehicle: "Xếp xe",
+	resolve_change_request: "Xử lý yêu cầu đổi vé",
 };
 
 function ChangeTicketDialog({
@@ -130,8 +132,28 @@ function OrderDetail({ id, onChanged }: { id: number; onChanged: () => void }) {
 	}
 
 	const canChange = me.role === "admin" || o.ownerStaffId === me.id;
+	const openRequests = o.changeRequests.filter((r) => !r.resolvedAt);
 	return (
 		<div className="flex flex-col gap-5">
+			{openRequests.map((r) => (
+				<section key={r.id} className="rounded-md border border-warning bg-warning-soft p-3 text-body-sm">
+					<p className="text-label-md text-warning-dark">
+						Khách yêu cầu: {CHANGE_KIND_LABEL[r.kind]} · {formatDateTime(r.createdAt)}
+					</p>
+					<p className="mt-1 whitespace-pre-wrap">{r.message}</p>
+					{canChange && (
+						<Button
+							size="sm"
+							variant="outline"
+							className="mt-2"
+							disabled={Boolean(busy)}
+							onClick={() => act(`requests/${r.id}/resolve`, "Đã đánh dấu xử lý xong")}
+						>
+							{busy === `requests/${r.id}/resolve` ? <Spinner /> : "Đã xử lý"}
+						</Button>
+					)}
+				</section>
+			))}
 			<div className="flex items-center justify-between">
 				<StatusBadge status={o.status} />
 				<span className="text-body-sm text-muted-foreground">{formatDateTime(o.createdAt)}</span>
@@ -254,6 +276,20 @@ function OrderDetail({ id, onChanged }: { id: number; onChanged: () => void }) {
 					</ul>
 				</section>
 			)}
+			{o.changeRequests.some((r) => r.resolvedAt) && (
+				<section>
+					<p className="mb-1 text-label-md">Yêu cầu đổi vé đã xử lý</p>
+					<ul className="flex flex-col gap-1 text-body-sm text-muted-foreground">
+						{o.changeRequests
+							.filter((r) => r.resolvedAt)
+							.map((r) => (
+								<li key={r.id}>
+									{CHANGE_KIND_LABEL[r.kind]}: “{r.message}” · {r.resolvedByName ?? "?"} xử lý {formatDateTime(r.resolvedAt!)}
+								</li>
+							))}
+					</ul>
+				</section>
+			)}
 			<ChangeTicketDialog
 				order={o}
 				leg={changing}
@@ -307,7 +343,7 @@ export default function Orders() {
 					<Download /> Xuất Excel
 				</Button>
 			</PageHeader>
-			<div className="mb-4 grid gap-2 md:grid-cols-[1.5fr_1fr_1fr_1fr_1fr]">
+			<div className="mb-4 grid gap-2 md:grid-cols-3 2xl:grid-cols-[1.5fr_repeat(5,1fr)]">
 				<div className="relative">
 					<Search className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted-foreground" />
 					<Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm tên, SĐT, mã…" className="pl-10" type="search" />
@@ -336,6 +372,10 @@ export default function Orders() {
 						</option>
 					))}
 					<option value="none">Chung</option>
+				</Select>
+				<Select value={params.get("request") ?? ""} onChange={(e) => setFilter("request", e.target.value)}>
+					<option value="">Đổi vé: Tất cả</option>
+					<option value="open">Đổi vé: Đang chờ xử lý</option>
 				</Select>
 				<Select value={params.get("source") ?? ""} onChange={(e) => setFilter("source", e.target.value)}>
 					<option value="">Nguồn: Tất cả</option>

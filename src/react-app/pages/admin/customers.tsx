@@ -141,7 +141,7 @@ export default function Customers() {
 					}}
 				>
 					<Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-					<Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm tên hoặc số điện thoại" className="pl-9" />
+					<Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm tên hoặc số điện thoại" className="pl-9" type="search" />
 				</form>
 				{me.role === "admin" && (
 					<Select value={ownerId} onChange={(e) => setOwnerId(e.target.value)} className="md:w-56">

@@ -120,7 +120,7 @@ export default function PayPage() {
 		let timer: ReturnType<typeof setTimeout>;
 		const tick = async () => {
 			try {
-				const o = await api<OrderView>("/orders/lookup", { body: { phone, code } });
+				const o = await api<OrderView>("/orders/lookup", { body: { phone, code }, retry: true });
 				if (stop) return;
 				setOrder(o);
 				setError(null);

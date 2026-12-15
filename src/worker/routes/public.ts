@@ -6,7 +6,7 @@ import { isValidEmail, isValidPhone } from "@shared/phone";
 import type { ConcertDetail, ConcertSummary, PickupPointDto, VoucherCheckResponse } from "@shared/types";
 import { schema, type Db } from "../db";
 import { HttpError, notFound } from "../lib/errors";
-import { bookedByLeg, createOrder, findVoucher, getOrderView } from "../lib/orders";
+import { bookedByLeg, createOrder, findVoucher, getOrderView, submitChangeRequest } from "../lib/orders";
 import type { AppEnv } from "../types";
 
 const { concerts, pickupPoints, tripLegs } = schema;
@@ -97,6 +97,10 @@ const createOrderSchema = z.object({
 });
 
 const lookupSchema = z.object({ phone: z.string().min(9).max(20), code: z.string().min(4).max(20) });
+const changeRequestSchema = lookupSchema.extend({
+	kind: z.enum(["pickup", "shift", "cancel", "other"]),
+	message: z.string().trim().min(5, "Ghi rõ bạn muốn đổi thế nào (ít nhất 5 ký tự)").max(500, "Nội dung tối đa 500 ký tự"),
+});
 
 export function parse<T extends z.ZodType>(s: T, data: unknown): z.infer<T> {
 	const r = s.safeParse(data);
@@ -169,4 +173,11 @@ export const publicRoutes = new Hono<AppEnv>()
 	.post("/orders/lookup", async (c) => {
 		const body = parse(lookupSchema, await c.req.json());
 		return c.json(await getOrderView(c.get("db"), c.env, body.code, body.phone));
+	})
+
+	.post("/orders/change-request", async (c) => {
+		const body = parse(changeRequestSchema, await c.req.json());
+		const db = c.get("db");
+		await submitChangeRequest(db, body);
+		return c.json(await getOrderView(db, c.env, body.code, body.phone));
 	});

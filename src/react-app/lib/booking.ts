@@ -1,4 +1,4 @@
-import type { Direction } from "@shared/types";
+import type { Direction, OrderView } from "@shared/types";
 
 /** Bản nháp đặt xe, giữ trong phiên để quay lại bước trước không mất. */
 export interface LegChoice {
@@ -65,5 +65,36 @@ export function orderPhone(code: string): string | null {
 		return sessionStorage.getItem(`xgv_order_${code}`);
 	} catch {
 		return null;
+	}
+}
+
+// ---------- Vé đã lưu trên máy (xem được khi mất mạng) ----------
+
+export interface SavedTicket {
+	phone: string;
+	order: OrderView;
+	savedAt: string;
+}
+const TICKETS_KEY = "xgv_tickets";
+const MAX_SAVED = 5;
+
+export function savedTickets(): SavedTicket[] {
+	try {
+		const list = JSON.parse(localStorage.getItem(TICKETS_KEY) ?? "[]") as SavedTicket[];
+		return Array.isArray(list) ? list : [];
+	} catch {
+		return [];
+	}
+}
+
+/** Lưu vé vừa tra cứu (mới nhất lên đầu, tối đa 5 vé); đơn đã huỷ / hết hạn thì xoá khỏi máy. */
+export function saveTicket(order: OrderView, phone: string) {
+	try {
+		const rest = savedTickets().filter((t) => t.order.code !== order.code);
+		const keep = order.status === "paid" || order.status === "pending";
+		const list = keep ? [{ phone, order, savedAt: new Date().toISOString() }, ...rest].slice(0, MAX_SAVED) : rest;
+		localStorage.setItem(TICKETS_KEY, JSON.stringify(list));
+	} catch {
+		// hết dung lượng hoặc chế độ ẩn danh: bỏ qua
 	}
 }

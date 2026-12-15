@@ -1,9 +1,10 @@
 import { Hono } from "hono";
-import { and, asc, desc, eq, gte, inArray, ne, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, lte, ne, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import type { AdminConcert, AdminOrderRow, DashboardData, Me, PickupPointDto } from "@shared/types";
 import { schema, type Db } from "../../db";
 import { clearStaffSession, issueStaffSession, requireStaff } from "../../lib/auth";
+import { csvResponse } from "../../lib/csv";
 import { HttpError, notFound } from "../../lib/errors";
 import { bookedByLeg, writeAudit } from "../../lib/orders";
 import { verifyPassword } from "../../lib/password";
@@ -247,6 +248,12 @@ export const coreRoutes = new Hono<AppEnv>()
 			)
 			.where(paid);
 
+		const [{ openChangeRequests }] = await db
+			.select({ openChangeRequests: sql<number>`count(*)::int` })
+			.from(schema.changeRequests)
+			.innerJoin(orders, eq(orders.id, schema.changeRequests.orderId))
+			.where(and(isNull(schema.changeRequests.resolvedAt), byConcert));
+
 		const latest = await orderRowsQuery(db).where(byConcert).orderBy(desc(orders.createdAt)).limit(8);
 
 		const data: DashboardData = {
@@ -255,11 +262,85 @@ export const coreRoutes = new Hono<AppEnv>()
 			passengers: totals.passengers,
 			seatsRemaining,
 			checkInRate: ci.total ? ci.done / ci.total : 0,
+			openChangeRequests,
 			byOwner,
 			byDay,
 			latest: latest.map(toOrderRow),
 		};
 		return c.json(data);
+	})
+
+	/**
+	 * Xuất doanh thu để đối soát: mỗi dòng là một concert × người phụ trách, cuối file có dòng tổng.
+	 * Lọc theo concertId và khoảng ngày thanh toán from/to (YYYY-MM-DD, giờ Việt Nam).
+	 */
+	.get("/revenue.csv", async (c) => {
+		const db = c.get("db");
+		const q = c.req.query();
+		const isDate = (v?: string) => Boolean(v && /^\d{4}-\d{2}-\d{2}$/.test(v));
+		const paidDay = sql`(${orders.paidAt} at time zone 'Asia/Ho_Chi_Minh')::date`;
+		const where = and(
+			inArray(orders.status, ["paid", "refunded"]),
+			Number(q.concertId) ? eq(orders.concertId, Number(q.concertId)) : undefined,
+			isDate(q.from) ? gte(paidDay, sql`${q.from}::date`) : undefined,
+			isDate(q.to) ? lte(paidDay, sql`${q.to}::date`) : undefined,
+		);
+		const isPaid = sql`${orders.status} = 'paid'`;
+		const rows = await db
+			.select({
+				concert: concerts.name,
+				startDate: concerts.startDate,
+				owner: sql<string>`coalesce(${staff.name}, 'Chung')`,
+				paidOrders: sql<number>`count(*) filter (where ${isPaid})::int`,
+				passengers: sql<number>`coalesce(sum(${orders.passengerCount}) filter (where ${isPaid}), 0)::int`,
+				subtotal: sql<number>`coalesce(sum(${orders.subtotal}) filter (where ${isPaid}), 0)::int`,
+				discount: sql<number>`coalesce(sum(${orders.discountAmount}) filter (where ${isPaid}), 0)::int`,
+				revenue: sql<number>`coalesce(sum(${orders.totalAmount}) filter (where ${isPaid}), 0)::int`,
+				refundedOrders: sql<number>`count(*) filter (where ${orders.status} = 'refunded')::int`,
+				refunded: sql<number>`coalesce(sum(${orders.totalAmount}) filter (where ${orders.status} = 'refunded'), 0)::int`,
+			})
+			.from(orders)
+			.innerJoin(concerts, eq(concerts.id, orders.concertId))
+			.leftJoin(staff, eq(staff.id, orders.ownerStaffId))
+			.where(where)
+			.groupBy(concerts.id, concerts.name, concerts.startDate, staff.name)
+			.orderBy(desc(concerts.startDate), sql`3`);
+		const sum = (k: "paidOrders" | "passengers" | "subtotal" | "discount" | "revenue" | "refundedOrders" | "refunded") =>
+			rows.reduce((s, r) => s + r[k], 0);
+		const header = [
+			"Concert",
+			"Người phụ trách",
+			"Đơn đã thanh toán",
+			"Số khách",
+			"Tạm tính",
+			"Giảm giá",
+			"Doanh thu",
+			"Đơn hoàn tiền",
+			"Tiền đã hoàn",
+		];
+		const lines = rows.map((r) => [
+			r.concert,
+			r.owner,
+			r.paidOrders,
+			r.passengers,
+			r.subtotal,
+			r.discount,
+			r.revenue,
+			r.refundedOrders,
+			r.refunded,
+		]);
+		lines.push([
+			"TỔNG",
+			"",
+			sum("paidOrders"),
+			sum("passengers"),
+			sum("subtotal"),
+			sum("discount"),
+			sum("revenue"),
+			sum("refundedOrders"),
+			sum("refunded"),
+		]);
+		return csvResponse(header, lines, "doanh-thu");
 	})
 
 	// ---------- Concert ----------

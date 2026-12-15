@@ -32,6 +32,15 @@ export function useApi<T>(path: string | null, opts?: { pollMs?: number }) {
 		return () => clearInterval(t);
 	}, [path, opts?.pollMs]);
 
+	// Có mạng lại thì tải lại ngay nếu lần trước lỗi
+	const failed = state.path === path && state.error !== null;
+	useEffect(() => {
+		if (!path || !failed) return;
+		const onOnline = () => setTick((x) => x + 1);
+		window.addEventListener("online", onOnline);
+		return () => window.removeEventListener("online", onOnline);
+	}, [path, failed]);
+
 	const reload = useCallback(() => setTick((x) => x + 1), []);
 	const setData = useCallback((fn: (d: T | null) => T | null) => setState((s) => ({ ...s, data: fn(s.data) })), []);
 	const current = state.path === path;

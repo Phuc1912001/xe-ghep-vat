@@ -4,6 +4,7 @@ import { createBrowserRouter, Link, RouterProvider } from "react-router";
 import { LazyMotion, MotionConfig } from "motion/react";
 import { Toaster } from "sonner";
 import "./index.css";
+import { OfflineBanner } from "@/components/offline-banner";
 import { PublicLayout } from "@/components/site-layout";
 import { EmptyState } from "@/components/ui/card";
 import HomePage from "@/pages/home";
@@ -39,11 +40,19 @@ const router = createBrowserRouter([
 	{ path: "admin/*", lazy: page(() => import("@/pages/admin/app")) },
 ]);
 
+// Cài service worker để mở được web và xem vé đã lưu khi mất mạng (chỉ bản build)
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+	window.addEventListener("load", () => {
+		navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+	});
+}
+
 createRoot(document.getElementById("root")!).render(
 	<StrictMode>
 		<MotionConfig reducedMotion="user">
 			<LazyMotion features={loadFeatures} strict>
 				<RouterProvider router={router} />
+				<OfflineBanner />
 				<Toaster position="top-center" toastOptions={{ className: "font-sans" }} />
 			</LazyMotion>
 		</MotionConfig>

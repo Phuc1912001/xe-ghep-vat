@@ -1,13 +1,62 @@
 import { lazy, Suspense, useState } from "react";
 import { Link } from "react-router";
+import { Download } from "lucide-react";
 import { formatDateTime, formatNumber, formatVnd } from "@shared/format";
 import type { AdminConcert, AdminOrderRow, DashboardData } from "@shared/types";
 import { NumberTicker } from "@/components/number-ticker";
 import { StatusBadge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, Skeleton } from "@/components/ui/card";
-import { Select } from "@/components/ui/input";
+import { Dialog } from "@/components/ui/dialog";
+import { Field, Input, Select } from "@/components/ui/input";
 import { useApi } from "@/hooks/use-api";
-import { Kpi, PageHeader, Table, Td, Th } from "./shared";
+import { downloadUrl, Kpi, PageHeader, Table, Td, Th } from "./shared";
+
+/** Ngày hôm nay theo giờ Việt Nam, dạng YYYY-MM-DD */
+const vnToday = () => new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
+
+function RevenueExportDialog({ open, onOpenChange, concertId }: { open: boolean; onOpenChange: (o: boolean) => void; concertId: string }) {
+	const [from, setFrom] = useState(() => vnToday().slice(0, 8) + "01");
+	const [to, setTo] = useState(vnToday);
+	const [all, setAll] = useState(false);
+	function download(e: React.FormEvent) {
+		e.preventDefault();
+		const p = new URLSearchParams();
+		if (concertId) p.set("concertId", concertId);
+		if (!all) {
+			if (from) p.set("from", from);
+			if (to) p.set("to", to);
+		}
+		downloadUrl(`/api/admin/revenue.csv?${p}`);
+		onOpenChange(false);
+	}
+	return (
+		<Dialog open={open} onOpenChange={onOpenChange} title="Xuất doanh thu">
+			<form onSubmit={download} className="flex flex-col gap-4">
+				<p className="text-body-sm text-muted-foreground">
+					File Excel (CSV) chia theo concert và người phụ trách, tính theo ngày khách thanh toán{concertId ? ", chỉ concert đang chọn" : ""}.
+				</p>
+				<label className="flex items-center gap-2 text-body-md">
+					<input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} className="size-5 accent-primary" />
+					Toàn bộ thời gian
+				</label>
+				{!all && (
+					<div className="grid grid-cols-2 gap-3">
+						<Field label="Từ ngày">
+							<Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} max={to || undefined} />
+						</Field>
+						<Field label="Đến ngày">
+							<Input type="date" value={to} onChange={(e) => setTo(e.target.value)} min={from || undefined} />
+						</Field>
+					</div>
+				)}
+				<Button type="submit">
+					<Download /> Tải file
+				</Button>
+			</form>
+		</Dialog>
+	);
+}
 
 const RevenueChart = lazy(() => import("./revenue-chart"));
 
@@ -56,11 +105,15 @@ export default function Dashboard() {
 	const [concertId, setConcertId] = useState<string>("");
 	const dash = useApi<DashboardData>(`/admin/dashboard${concertId ? `?concertId=${concertId}` : ""}`, { pollMs: 30_000 });
 	const d = dash.data;
+	const [exporting, setExporting] = useState(false);
 	const maxOwner = Math.max(1, ...(d?.byOwner.map((o) => o.revenue) ?? [1]));
 
 	return (
 		<>
 			<PageHeader title="Tổng quan">
+				<Button variant="outline" onClick={() => setExporting(true)}>
+					<Download /> Xuất doanh thu
+				</Button>
 				<Select value={concertId} onChange={(e) => setConcertId(e.target.value)} className="w-64">
 					<option value="">Tất cả concert</option>
 					{concerts.data?.map((c) => (
@@ -79,6 +132,17 @@ export default function Dashboard() {
 				</div>
 			) : (
 				<div className="flex flex-col gap-6">
+					{d.openChangeRequests > 0 && (
+						<Link
+							to="/admin/don-hang?request=open"
+							className="flex items-center justify-between gap-3 rounded-md border border-warning bg-warning-soft p-4 text-body-md text-warning-dark transition-colors hover:bg-warning-soft/70"
+						>
+							<span>
+								<b>{d.openChangeRequests}</b> yêu cầu đổi vé đang chờ xử lý
+							</span>
+							<span className="text-label-md">Xem ngay</span>
+						</Link>
+					)}
 					<div className="grid grid-cols-2 gap-4 md:grid-cols-5">
 						<Kpi label="Doanh thu" tone="primary" value={<NumberTicker value={d.revenue} format={formatVnd} />} />
 						<Kpi label="Đơn đã thanh toán" value={<NumberTicker value={d.paidOrders} format={formatNumber} />} />
@@ -126,6 +190,7 @@ export default function Dashboard() {
 					</section>
 				</div>
 			)}
+			<RevenueExportDialog open={exporting} onOpenChange={setExporting} concertId={concertId} />
 		</>
 	);
 }

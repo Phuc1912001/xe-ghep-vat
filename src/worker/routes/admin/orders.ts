@@ -3,17 +3,18 @@ import { and, asc, desc, eq, gt, ilike, isNull, lt, or, sql, type SQL } from "dr
 import { z } from "zod";
 import { formatDateTime } from "@shared/format";
 import { normalizePhone } from "@shared/phone";
-import { DIRECTION_LABEL, ORDER_STATUS_LABEL, OWNER_SOURCE_LABEL, type AdminOrderDetail } from "@shared/types";
+import { DIRECTION_LABEL, ORDER_STATUS_LABEL, OWNER_SOURCE_LABEL, type AdminOrderDetail, type ChangeKind } from "@shared/types";
 import { schema } from "../../db";
 import { requireStaff } from "../../lib/auth";
 import { seatLeg } from "../../lib/durable";
+import { csvResponse } from "../../lib/csv";
 import { HttpError, notFound } from "../../lib/errors";
 import { closeOrder, markOrderPaid, writeAudit } from "../../lib/orders";
 import type { AppEnv } from "../../types";
 import { parse } from "../public";
 import { orderRowsQuery, toOrderRow } from "./core";
 
-const { auditLogs, concerts, customers, orderLegs, orders, payments, pickupPoints, seatAssignments, staff, tripLegs, vouchers } =
+const { auditLogs, changeRequests, concerts, customers, orderLegs, orders, payments, pickupPoints, seatAssignments, staff, tripLegs, vouchers } =
 	schema;
 
 /** Điều kiện lọc từ query string, dùng chung cho danh sách và xuất Excel. */
@@ -28,6 +29,10 @@ function filters(c: Context<AppEnv>): SQL | undefined {
 		conds.push(eq(orders.status, q.status as "paid"));
 	if (q.ownerId === "none") conds.push(isNull(orders.ownerStaffId));
 	else if (Number(q.ownerId)) conds.push(eq(orders.ownerStaffId, Number(q.ownerId)));
+	if (q.request === "open")
+		conds.push(
+			sql`exists (select 1 from ${changeRequests} where ${changeRequests.orderId} = ${orders.id} and ${changeRequests.resolvedAt} is null)`,
+		);
 	if (q.source && q.source in OWNER_SOURCE_LABEL) conds.push(eq(orders.ownerSource, q.source as "link"));
 	if (q.q?.trim()) {
 		const term = q.q.trim();
@@ -42,11 +47,6 @@ function filters(c: Context<AppEnv>): SQL | undefined {
 		);
 	}
 	return and(...conds);
-}
-
-function csvCell(v: unknown): string {
-	const s = v === null || v === undefined ? "" : String(v);
-	return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
 async function canChangeTicket(c: Context<AppEnv>, ownerStaffId: number | null) {
@@ -141,20 +141,15 @@ export const orderRoutes = new Hono<AppEnv>()
 				r.owner ?? "Chung",
 				OWNER_SOURCE_LABEL[r.source],
 				r.paidAt ? formatDateTime(r.paidAt) : "",
-			]
-				.map(csvCell)
-				.join(",");
+			];
 		});
-		const body = "﻿" + [header.join(","), ...lines].join("\r\n"); // BOM để Excel đọc đúng tiếng Việt
-		return c.body(body, 200, {
-			"Content-Type": "text/csv; charset=utf-8",
-			"Content-Disposition": `attachment; filename="don-hang-${new Date().toISOString().slice(0, 10)}.csv"`,
-		});
+		return csvResponse(header, lines, "don-hang");
 	})
 
 	.get("/:id", async (c) => {
 		const db = c.get("db");
 		const id = Number(c.req.param("id"));
+		if (!Number.isInteger(id)) throw notFound("đơn");
 		const [row] = await orderRowsQuery(db).where(eq(orders.id, id));
 		if (!row) throw notFound("đơn");
 		const [extra] = await db
@@ -202,6 +197,19 @@ export const orderRoutes = new Hono<AppEnv>()
 			.leftJoin(staff, eq(staff.id, auditLogs.actorStaffId))
 			.where(and(eq(auditLogs.entityType, "order"), eq(auditLogs.entityId, id)))
 			.orderBy(desc(auditLogs.createdAt));
+		const requests = await db
+			.select({
+				id: changeRequests.id,
+				kind: changeRequests.kind,
+				message: changeRequests.message,
+				createdAt: changeRequests.createdAt,
+				resolvedAt: changeRequests.resolvedAt,
+				resolvedByName: staff.name,
+			})
+			.from(changeRequests)
+			.leftJoin(staff, eq(staff.id, changeRequests.resolvedByStaffId))
+			.where(eq(changeRequests.orderId, id))
+			.orderBy(desc(changeRequests.createdAt));
 		const detail: AdminOrderDetail = {
 			...toOrderRow(row),
 			...extra,
@@ -216,6 +224,12 @@ export const orderRoutes = new Hono<AppEnv>()
 				paidAt: p.paidAt.toISOString(),
 			})),
 			logs: logs.map((l) => ({ ...l, createdAt: l.createdAt.toISOString() })),
+			changeRequests: requests.map((r) => ({
+				...r,
+				kind: r.kind as ChangeKind,
+				createdAt: r.createdAt.toISOString(),
+				resolvedAt: r.resolvedAt?.toISOString() ?? null,
+			})),
 		};
 		return c.json(detail);
 	})
@@ -256,6 +270,36 @@ export const orderRoutes = new Hono<AppEnv>()
 				entityId: id,
 				before: { ownerStaffId: o.ownerStaffId, ownerSource: o.ownerSource },
 				after: { ownerStaffId, ownerSource: "admin" },
+			});
+		});
+		return c.json({ ok: true });
+	})
+
+	/** Đánh dấu đã xử lý yêu cầu đổi vé của khách: admin hoặc người phụ trách đơn. */
+	.post("/:id/requests/:requestId/resolve", async (c) => {
+		const id = Number(c.req.param("id"));
+		const requestId = Number(c.req.param("requestId"));
+		const db = c.get("db");
+		const [row] = await db
+			.select({ ownerStaffId: orders.ownerStaffId, resolvedAt: changeRequests.resolvedAt })
+			.from(changeRequests)
+			.innerJoin(orders, eq(orders.id, changeRequests.orderId))
+			.where(and(eq(changeRequests.id, requestId), eq(orders.id, id)));
+		if (!row) throw notFound("yêu cầu đổi vé");
+		await canChangeTicket(c, row.ownerStaffId);
+		if (row.resolvedAt) return c.json({ ok: true });
+		await db.transaction(async (tx) => {
+			await tx
+				.update(changeRequests)
+				.set({ resolvedAt: new Date(), resolvedByStaffId: c.get("staff").id })
+				.where(eq(changeRequests.id, requestId));
+			await writeAudit(tx, {
+				actorStaffId: c.get("staff").id,
+				action: "resolve_change_request",
+				entityType: "order",
+				entityId: id,
+				before: null,
+				after: { requestId },
 			});
 		});
 		return c.json({ ok: true });

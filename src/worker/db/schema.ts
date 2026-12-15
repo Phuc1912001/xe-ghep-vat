@@ -316,3 +316,23 @@ export const auditLogs = pgTable(
 	},
 	(t) => [index("audit_logs_entity_idx").on(t.entityType, t.entityId)],
 );
+
+/** Yêu cầu đổi vé khách gửi từ trang tra cứu; người phụ trách đơn (hoặc admin) xử lý. */
+export const changeRequests = pgTable(
+	"change_requests",
+	{
+		id: id(),
+		orderId: integer()
+			.notNull()
+			.references(() => orders.id),
+		kind: text().notNull(), // pickup | shift | cancel | other
+		message: text().notNull(),
+		resolvedAt: timestamp({ withTimezone: true }),
+		resolvedByStaffId: integer().references(() => staff.id),
+		createdAt: createdAt(),
+	},
+	(t) => [
+		index("change_requests_order_idx").on(t.orderId),
+		index("change_requests_open_idx").on(t.createdAt).where(sql`${t.resolvedAt} is null`),
+	],
+);

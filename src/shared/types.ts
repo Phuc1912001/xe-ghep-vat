@@ -127,6 +127,30 @@ export interface OrderView {
 	customerPhone: string;
 	legs: OrderLegView[];
 	payment: PaymentInfo;
+	changeDeadline: string;
+	/** Yêu cầu đổi vé đang chờ xử lý (nếu có) */
+	changeRequest: ChangeRequestView | null;
+}
+
+export type ChangeKind = "pickup" | "shift" | "cancel" | "other";
+export const CHANGE_KIND_LABEL: Record<ChangeKind, string> = {
+	pickup: "Đổi điểm đón / trả",
+	shift: "Đổi ca xe",
+	cancel: "Huỷ vé, hoàn tiền",
+	other: "Việc khác",
+};
+
+export interface ChangeRequestView {
+	kind: ChangeKind;
+	message: string;
+	createdAt: string;
+}
+
+export interface ChangeRequestInput {
+	code: string;
+	phone: string;
+	kind: ChangeKind;
+	message: string;
 }
 
 export interface LookupRequest {
@@ -284,6 +308,14 @@ export interface AdminOrderDetail extends AdminOrderRow {
 	}[];
 	payments: { id: number; provider: string; amount: number; bankTxnId: string; paidAt: string }[];
 	logs: { id: number; action: string; actorName: string | null; createdAt: string; before: unknown; after: unknown }[];
+	changeRequests: {
+		id: number;
+		kind: ChangeKind;
+		message: string;
+		createdAt: string;
+		resolvedAt: string | null;
+		resolvedByName: string | null;
+	}[];
 }
 
 export interface DashboardData {
@@ -292,6 +324,7 @@ export interface DashboardData {
 	passengers: number;
 	seatsRemaining: number;
 	checkInRate: number; // 0..1
+	openChangeRequests: number;
 	byOwner: { ownerName: string; revenue: number; orders: number; passengers: number }[];
 	byDay: { day: string; orders: number; revenue: number }[];
 	latest: AdminOrderRow[];
