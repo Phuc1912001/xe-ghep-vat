@@ -6,9 +6,33 @@ export function cn(...inputs: ClassValue[]) {
 	return twMerge(clsx(inputs));
 }
 
-const vnd = new Intl.NumberFormat("vi-VN");
-
-/** Định dạng tiền: 100000 → "100.000đ" */
-export function formatVnd(amount: number): string {
-	return `${vnd.format(amount)}đ`;
+/** Rung nhẹ trên điện thoại (nếu máy hỗ trợ). */
+export function haptic(pattern: number | number[] = 15) {
+	try {
+		navigator.vibrate?.(pattern);
+	} catch {
+		// bỏ qua
+	}
 }
+
+export async function copyText(text: string): Promise<boolean> {
+	try {
+		await navigator.clipboard.writeText(text);
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+/** Khoảng cách đường chim bay (mét). */
+export function distanceMeters(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+	const R = 6371000;
+	const toRad = (d: number) => (d * Math.PI) / 180;
+	const dLat = toRad(b.lat - a.lat);
+	const dLng = toRad(b.lng - a.lng);
+	const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+	return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+export const prefersReducedMotion = () =>
+	typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;

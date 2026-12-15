@@ -88,6 +88,7 @@ export const tripLegs = pgTable(
 export const pickupPoints = pgTable("pickup_points", {
 	id: id(),
 	name: text().notNull(),
+	district: text().notNull(), // quận, để nhóm trên trang chủ
 	address: text().notNull(),
 	lat: doublePrecision().notNull(),
 	lng: doublePrecision().notNull(),
@@ -105,6 +106,8 @@ export const staff = pgTable("staff", {
 	name: text().notNull(),
 	role: staffRoleEnum().notNull(),
 	referralCode: text().unique(), // tham, vananh
+	email: text().unique(), // đăng nhập trang quản trị (phụ xe không cần)
+	passwordHash: text(),
 	phone: text(),
 	active: boolean().notNull().default(true),
 	createdAt: createdAt(),

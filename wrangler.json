@@ -10,6 +10,25 @@
 	"upload_source_maps": true,
 	"assets": {
 		"directory": "./dist/client",
-		"not_found_handling": "single-page-application"
+		"not_found_handling": "single-page-application",
+		"run_worker_first": ["/api/*"]
+	},
+	"durable_objects": {
+		"bindings": [
+			{ "name": "SEAT_LEG", "class_name": "SeatLeg" },
+			{ "name": "VEHICLE_LIVE", "class_name": "VehicleLive" }
+		]
+	},
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["SeatLeg", "VehicleLive"] }],
+	"triggers": {
+		"crons": ["* * * * *"]
+	},
+	"vars": {
+		"BANK_ID": "",
+		"BANK_NAME": "",
+		"BANK_ACCOUNT_NO": "",
+		"BANK_ACCOUNT_NAME": "",
+		"SUPPORT_PHONE": "",
+		"ZALO_URL": ""
 	}
 }

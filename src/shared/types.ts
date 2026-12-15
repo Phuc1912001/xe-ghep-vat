@@ -4,3 +4,380 @@ export interface HealthResponse {
 	status: "ok";
 	time: string;
 }
+
+export interface ApiError {
+	error: string; // thông báo tiếng Việt, hiển thị được cho người dùng
+	code?: string;
+}
+
+export type Direction = "outbound" | "return";
+export type Shift = "morning" | "afternoon" | "evening";
+export type OrderStatus = "pending" | "paid" | "expired" | "cancelled" | "refunded";
+export type OwnerSource = "link" | "voucher" | "returning" | "admin" | "none";
+export type StaffRole = "admin" | "sale" | "driver";
+
+export const DIRECTION_LABEL: Record<Direction, string> = { outbound: "Chiều đi", return: "Chiều về" };
+export const SHIFT_LABEL: Record<Shift, string> = { morning: "Ca sáng", afternoon: "Ca chiều", evening: "Ca tối" };
+export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
+	pending: "Chờ thanh toán",
+	paid: "Đã thanh toán",
+	expired: "Hết hạn",
+	cancelled: "Đã huỷ",
+	refunded: "Đã hoàn tiền",
+};
+export const OWNER_SOURCE_LABEL: Record<OwnerSource, string> = {
+	link: "Link giới thiệu",
+	voucher: "Mã giảm giá",
+	returning: "Khách cũ",
+	admin: "Admin gán",
+	none: "Không có",
+};
+
+// ---------- Khách: concert, điểm đón ----------
+
+export interface PickupPointDto {
+	id: number;
+	name: string;
+	district: string;
+	address: string;
+	lat: number;
+	lng: number;
+	mapsUrl: string | null;
+	allowPickup: boolean;
+	allowDropoff: boolean;
+}
+
+export interface ConcertSummary {
+	code: string;
+	name: string;
+	venue: string;
+	startDate: string; // YYYY-MM-DD
+	endDate: string;
+	bookingOpensAt: string;
+	bookingClosesAt: string;
+	imageUrl: string | null;
+	capacity: number;
+	booked: number;
+	/** open: đang mở bán, upcoming: chưa mở, closed: đã đóng */
+	saleState: "open" | "upcoming" | "closed";
+}
+
+export interface TripLegDto {
+	id: number;
+	dayNumber: number;
+	direction: Direction;
+	shift: Shift;
+	departAt: string;
+	capacity: number;
+	remaining: number;
+}
+
+export interface ConcertDetail extends ConcertSummary {
+	changeDeadline: string;
+	legs: TripLegDto[];
+}
+
+// ---------- Đặt xe ----------
+
+export interface CreateOrderRequest {
+	concertCode: string;
+	passengerCount: number;
+	legs: { tripLegId: number; pickupPointId: number }[];
+	customer: { name: string; phone: string; email: string; zalo?: string; facebook?: string };
+	voucherCode?: string;
+	refCode?: string;
+}
+
+export interface VoucherCheckResponse {
+	code: string;
+	discountAmount: number;
+}
+
+export interface PaymentInfo {
+	bankId: string; // mã ngân hàng VietQR, ví dụ MB
+	bankName: string;
+	accountNo: string;
+	accountName: string;
+	qrUrl: string | null; // null khi chưa cấu hình tài khoản nhận tiền
+}
+
+export interface OrderLegView {
+	direction: Direction;
+	shift: Shift;
+	departAt: string;
+	pickupName: string;
+	pickupAddress: string;
+	pickupMapsUrl: string | null;
+	vehicle: { plate: string; seatType: number; driverName: string | null; driverPhone: string | null } | null;
+}
+
+export interface OrderView {
+	code: string;
+	status: OrderStatus;
+	concertCode: string;
+	concertName: string;
+	concertVenue: string;
+	passengerCount: number;
+	subtotal: number;
+	discountAmount: number;
+	totalAmount: number;
+	holdExpiresAt: string;
+	paidAt: string | null;
+	customerName: string;
+	customerPhone: string;
+	legs: OrderLegView[];
+	payment: PaymentInfo;
+}
+
+export interface LookupRequest {
+	phone: string;
+	code: string;
+}
+
+// ---------- Điểm danh ----------
+
+export interface CheckInRunInfo {
+	code: string;
+	plate: string;
+	seatType: number;
+	direction: Direction;
+	shift: Shift;
+	departAt: string;
+	opensAt: string; // 2 giờ trước giờ chạy
+	pickupNames: string[];
+	staffPhone: string | null;
+	state: "upcoming" | "open" | "closed";
+}
+
+export type CheckInResult =
+	| { result: "success"; maskedName: string; passengerCount: number; checkedInAt: string }
+	| { result: "already"; maskedName: string; passengerCount: number; checkedInAt: string }
+	| { result: "wrong_vehicle"; plate: string; pickupName: string | null }
+	| { result: "not_found" }
+	| { result: "closed"; opensAt: string }
+	| { result: "rate_limited" };
+
+// ---------- Phụ xe ----------
+
+export interface DriverPassenger {
+	orderId: number;
+	orderCode: string;
+	maskedName: string;
+	phone: string;
+	passengerCount: number;
+	pickupName: string;
+	checkedInAt: string | null;
+}
+
+export interface DriverRunView {
+	code: string;
+	plate: string;
+	seatType: number;
+	direction: Direction;
+	shift: Shift;
+	departAt: string;
+	pickupNames: string[];
+	passengers: DriverPassenger[];
+}
+
+/** Tin nhắn WebSocket gửi tới màn hình phụ xe */
+export type LiveMessage = { type: "checkin"; orderId: number; checkedInAt: string } | { type: "refresh" };
+
+// ---------- Quản trị ----------
+
+export interface Me {
+	id: number;
+	name: string;
+	email: string;
+	role: StaffRole;
+	referralCode: string | null;
+}
+
+export interface StaffDto {
+	id: number;
+	name: string;
+	email: string | null;
+	role: StaffRole;
+	referralCode: string | null;
+	phone: string | null;
+	active: boolean;
+}
+
+export interface AdminConcert {
+	id: number;
+	code: string;
+	name: string;
+	venue: string;
+	startDate: string;
+	endDate: string;
+	bookingOpensAt: string;
+	bookingClosesAt: string;
+	changeDeadline: string;
+	holdMinutes: number;
+	imageUrl: string | null;
+	published: boolean;
+	capacity: number;
+	booked: number;
+	legs: (TripLegDto & { booked: number })[];
+}
+
+export interface ConcertInput {
+	code: string;
+	name: string;
+	venue: string;
+	startDate: string;
+	endDate: string;
+	bookingOpensAt: string;
+	bookingClosesAt: string;
+	changeDeadline: string;
+	holdMinutes: number;
+	imageUrl: string | null;
+	published: boolean;
+	legs: { id?: number; dayNumber: number; direction: Direction; shift: Shift; departAt: string; capacity: number }[];
+}
+
+export interface PickupPointInput {
+	name: string;
+	district: string;
+	address: string;
+	lat: number;
+	lng: number;
+	mapsUrl: string | null;
+	sortOrder: number;
+	allowPickup: boolean;
+	allowDropoff: boolean;
+}
+
+export interface AdminOrderRow {
+	id: number;
+	code: string;
+	customerName: string;
+	customerPhone: string;
+	concertName: string;
+	passengerCount: number;
+	totalAmount: number;
+	ownerName: string | null;
+	ownerSource: OwnerSource;
+	status: OrderStatus;
+	createdAt: string;
+}
+
+export interface AdminOrderDetail extends AdminOrderRow {
+	customerEmail: string;
+	customerZalo: string | null;
+	customerFacebook: string | null;
+	ownerStaffId: number | null;
+	subtotal: number;
+	discountAmount: number;
+	voucherCode: string | null;
+	holdExpiresAt: string;
+	paidAt: string | null;
+	legs: {
+		orderLegId: number;
+		tripLegId: number;
+		dayNumber: number;
+		direction: Direction;
+		shift: Shift;
+		departAt: string;
+		pickupPointId: number;
+		pickupName: string;
+	}[];
+	payments: { id: number; provider: string; amount: number; bankTxnId: string; paidAt: string }[];
+	logs: { id: number; action: string; actorName: string | null; createdAt: string; before: unknown; after: unknown }[];
+}
+
+export interface DashboardData {
+	revenue: number;
+	paidOrders: number;
+	passengers: number;
+	seatsRemaining: number;
+	checkInRate: number; // 0..1
+	byOwner: { ownerName: string; revenue: number; orders: number; passengers: number }[];
+	byDay: { day: string; orders: number; revenue: number }[];
+	latest: AdminOrderRow[];
+}
+
+export interface VehicleRunCard {
+	runId: number;
+	code: string;
+	plate: string;
+	seatType: number;
+	operatorName: string;
+	driverName: string | null;
+	driverPhone: string | null;
+	assigned: AssignmentCard[];
+	checkedIn: number;
+}
+
+export interface AssignmentCard {
+	orderLegId: number;
+	orderId: number;
+	orderCode: string;
+	customerName: string;
+	customerPhone: string;
+	passengerCount: number;
+	pickupName: string;
+	pickupDistrict: string;
+}
+
+export interface VehicleBoard {
+	tripLeg: TripLegDto & { concertName: string };
+	totalPassengers: number;
+	suggestion: { seatType: number; count: number }[];
+	unassigned: AssignmentCard[];
+	runs: VehicleRunCard[];
+}
+
+export interface VehicleInput {
+	operatorName: string;
+	seatType: number;
+	plate: string;
+	driverName: string | null;
+	driverPhone: string | null;
+	rentalPrice: number | null;
+}
+
+export interface LiveBoard {
+	tripLeg: TripLegDto & { concertName: string };
+	total: number;
+	checkedIn: number;
+	runs: { runId: number; code: string; plate: string; seatType: number; total: number; checkedIn: number; pickupNames: string[] }[];
+}
+
+export interface CustomerRow {
+	id: number;
+	name: string;
+	phone: string;
+	email: string;
+	zalo: string | null;
+	facebook: string | null;
+	ownerName: string | null;
+	ownerStaffId: number | null;
+	orderCount: number;
+	totalSpent: number;
+	lastOrderAt: string | null;
+}
+
+export interface CustomerDetail extends CustomerRow {
+	orders: { code: string; concertName: string; totalAmount: number; status: OrderStatus; createdAt: string }[];
+}
+
+export interface VoucherDto {
+	id: number;
+	code: string;
+	discountType: "percent" | "amount";
+	discountValue: number;
+	ownerStaffId: number | null;
+	ownerName: string | null;
+	maxUses: number | null;
+	usedCount: number;
+	expiresAt: string | null;
+}
+
+export interface ReferralData {
+	referralCode: string | null;
+	vouchers: { code: string; discountType: "percent" | "amount"; discountValue: number }[];
+	concerts: { code: string; name: string }[];
+	teamThisMonth: { ownerName: string; revenue: number }[];
+	myCustomers: { name: string; phone: string; zalo: string | null; lastOrderAt: string | null }[];
+}
