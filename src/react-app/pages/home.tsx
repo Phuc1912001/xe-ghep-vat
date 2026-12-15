@@ -72,75 +72,117 @@ function NextConcertCountdown({ concert }: { concert: ConcertSummary }) {
 	);
 }
 
+/** Chấm đỏ mận: điểm có cả đón chiều đi và trả chiều về; chấm xám: chỉ một chiều. */
+function PointDot({ p }: { p: PickupPointDto }) {
+	const both = p.allowPickup && p.allowDropoff;
+	return (
+		<span
+			className={cn("size-2 shrink-0 rounded-full", both ? "bg-primary" : "bg-border")}
+			title={both ? "Đón chiều đi và trả chiều về" : p.allowPickup ? "Chỉ đón chiều đi" : "Chỉ trả chiều về"}
+		/>
+	);
+}
+
 function PickupSection({ points }: { points: PickupPointDto[] | null }) {
 	const districts = useMemo(() => [...new Set((points ?? []).map((p) => p.district))], [points]);
 	const [active, setActive] = useState<string | null>(null);
-	const [mapOpen, setMapOpen] = useState(false);
+	// null = đóng; "all" = mọi điểm (máy tính); tên quận = chỉ quận đó (điện thoại)
+	const [mapFor, setMapFor] = useState<string | null>(null);
 	const current = active ?? districts[0] ?? null;
 	const inDistrict = (points ?? []).filter((p) => p.district === current);
+	const byDistrict = (d: string) => (points ?? []).filter((p) => p.district === d);
 
 	return (
-		<section id="pickup" className="flex scroll-mt-20 flex-col gap-4">
-			<div>
-				<h2 className="text-headline-md">Điểm đón tại các quận</h2>
-				<p className="text-body-sm text-muted-foreground">Mọi điểm đều có đón chiều đi và trả chiều về, trừ khi ghi chú khác.</p>
+		<section id="pickup" className="flex scroll-mt-20 flex-col gap-4 md:gap-6">
+			<div className="flex items-end justify-between gap-4">
+				<div className="flex flex-col gap-1">
+					<h2 className="text-headline-md md:text-headline-lg">Điểm đón tại các quận</h2>
+					<p className="flex items-center gap-1.5 text-body-sm text-muted-foreground">
+						<span className="size-2 shrink-0 rounded-full bg-primary md:size-2.5" />
+						<span className="md:hidden">Chấm đỏ mận có cả đón chiều đi &amp; trả chiều về</span>
+						<span className="hidden md:inline">Điểm có chấm đỏ mận hỗ trợ cả đón chiều đi và trả chiều về</span>
+					</p>
+				</div>
+				<Button variant="outline" className="hidden md:inline-flex" onClick={() => setMapFor("all")}>
+					<MapIcon className="text-primary" /> Xem trên bản đồ
+				</Button>
 			</div>
+
 			{!points ? (
 				<Skeleton className="h-40 w-full" />
 			) : (
-				<div className="grid gap-4 md:grid-cols-[1fr_1.2fr]">
-					<div className="flex flex-col gap-4">
-						<div className="flex flex-wrap gap-2">
+				<>
+					{/* Điện thoại: chọn quận bằng chip vuốt ngang, một thẻ cho quận đang chọn */}
+					<div className="flex flex-col gap-3 md:hidden">
+						<div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
 							{districts.map((d) => (
 								<button
 									key={d}
 									type="button"
 									onClick={() => setActive(d)}
 									className={cn(
-										"h-10 rounded-full border px-4 text-label-md transition-colors duration-150",
+										"h-10 shrink-0 rounded-full border px-4 text-label-md transition-colors duration-150",
 										d === current
-											? "border-primary bg-primary text-primary-foreground"
-											: "border-border bg-background text-foreground hover:border-primary-light hover:bg-primary-soft",
+											? "border-primary-light bg-primary-soft text-primary"
+											: "border-border bg-background text-foreground",
 									)}
 								>
 									{d}
 								</button>
 							))}
 						</div>
-						<div className="rounded-lg border border-border p-4">
-							<p className="mb-2 text-label-lg">
-								{current} · <span className="text-muted-foreground">{inDistrict.length} điểm đón</span>
-							</p>
-							<ul className="flex flex-col gap-2">
+						<div className="flex flex-col gap-2 rounded-lg border border-border p-4">
+							<div className="flex items-center justify-between">
+								<span className="text-label-lg">{current}</span>
+								<span className="text-label-sm text-muted-foreground">{inDistrict.length} điểm đón</span>
+							</div>
+							<ul className="flex flex-col gap-2 text-body-md">
 								{inDistrict.map((p) => (
-									<li key={p.id} className="flex items-start gap-2 text-body-md">
-										<MapPin className="mt-0.5 size-4 shrink-0 text-primary" />
-										<span>
-											{p.name}
-											<span className="block text-body-sm text-muted-foreground">
-												{p.address}
-												{!p.allowPickup && " · chỉ trả khách"}
-												{!p.allowDropoff && " · chỉ đón khách"}
-											</span>
-										</span>
+									<li key={p.id} className="flex items-center gap-2">
+										<PointDot p={p} />
+										<span>{p.name}</span>
 									</li>
 								))}
 							</ul>
-							<Button variant="outline" className="mt-4 w-full md:hidden" onClick={() => setMapOpen(true)}>
-								<MapIcon /> Xem trên bản đồ
-							</Button>
 						</div>
+						<Button variant="outline" className="w-full" onClick={() => setMapFor(current)}>
+							<MapIcon className="text-primary" /> Xem trên bản đồ
+						</Button>
 					</div>
-					<div className="hidden md:block">
-						<Suspense fallback={<Skeleton className="h-full min-h-80 w-full" />}>
-							<PickupMap points={points} highlightIds={inDistrict.map((p) => p.id)} className="h-full min-h-80 w-full overflow-hidden rounded-lg" />
-						</Suspense>
+
+					{/* iPad / máy tính: lưới thẻ theo quận */}
+					<div className="hidden gap-4 md:grid md:grid-cols-3 lg:grid-cols-4">
+						{districts.map((d) => (
+							<div key={d} className="flex flex-col gap-2 rounded-lg border border-border p-4">
+								<h3 className="text-headline-sm">{d}</h3>
+								<ul className="flex flex-col gap-1 text-body-sm text-muted-foreground">
+									{byDistrict(d).map((p) => (
+										<li key={p.id} className="flex items-center gap-1.5" title={p.address}>
+											<PointDot p={p} />
+											<span>{p.name}</span>
+										</li>
+									))}
+								</ul>
+							</div>
+						))}
 					</div>
-				</div>
+				</>
 			)}
-			<Dialog open={mapOpen} onOpenChange={setMapOpen} title={`Điểm đón · ${current ?? ""}`}>
-				<Suspense fallback={<Skeleton className="h-80 w-full" />}>
-					{points && <PickupMap points={points} highlightIds={inDistrict.map((p) => p.id)} className="h-80 w-full overflow-hidden rounded-lg" />}
+
+			<Dialog
+				open={mapFor !== null}
+				onOpenChange={(o) => !o && setMapFor(null)}
+				title={mapFor === "all" ? "Bản đồ điểm đón" : `Điểm đón · ${mapFor ?? ""}`}
+				className="md:max-w-3xl"
+			>
+				<Suspense fallback={<Skeleton className="h-80 w-full md:h-[60vh]" />}>
+					{points && mapFor && (
+						<PickupMap
+							points={points}
+							highlightIds={(mapFor === "all" ? points : byDistrict(mapFor)).map((p) => p.id)}
+							className="h-80 w-full overflow-hidden rounded-lg md:h-[60vh]"
+						/>
+					)}
 				</Suspense>
 			</Dialog>
 		</section>
