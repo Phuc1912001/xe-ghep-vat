@@ -105,7 +105,14 @@ export function parse<T extends z.ZodType>(s: T, data: unknown): z.infer<T> {
 }
 
 export const publicRoutes = new Hono<AppEnv>()
-	.get("/config", (c) => c.json({ supportPhone: c.env.SUPPORT_PHONE || null, zaloUrl: c.env.ZALO_URL || null }))
+	.get("/config", (c) =>
+		c.json({
+			supportPhone: c.env.SUPPORT_PHONE || null,
+			zaloUrl: c.env.ZALO_URL || null,
+			// Khoá trình duyệt (giới hạn theo tên miền trên Google Cloud), đặt bằng wrangler secret
+			googleMapsKey: c.env.GOOGLE_MAPS_API_KEY || null,
+		}),
+	)
 
 	.get("/concerts", async (c) => {
 		const db = c.get("db");

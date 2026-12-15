@@ -8,10 +8,12 @@ import { cn } from "@/lib/utils";
 interface SiteConfig {
 	supportPhone: string | null;
 	zaloUrl: string | null;
+	googleMapsKey: string | null;
 }
 
 export function useSiteConfig() {
-	return useApi<SiteConfig>("/config").data ?? { supportPhone: null, zaloUrl: null };
+	const { data, error } = useApi<SiteConfig>("/config");
+	return { supportPhone: null, zaloUrl: null, googleMapsKey: null, ...data, loaded: Boolean(data || error) };
 }
 
 export function Logo() {
