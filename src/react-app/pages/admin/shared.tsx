@@ -1,0 +1,217 @@
+/** Phần dùng chung của trang quản trị: phiên đăng nhập, bố cục, bảng, panel chi tiết. */
+import { createContext, useContext } from "react";
+import { NavLink } from "react-router";
+import { Dialog as D } from "radix-ui";
+import {
+	Bus,
+	LayoutDashboard,
+	Link2,
+	LogOut,
+	Music,
+	Settings,
+	Tag,
+	Ticket,
+	UserCheck,
+	Users,
+	X,
+	type LucideIcon,
+} from "lucide-react";
+import type { AdminConcert, Me, StaffRole } from "@shared/types";
+import { DIRECTION_LABEL, SHIFT_LABEL } from "@shared/types";
+import { formatDayMonth, formatTime } from "@shared/format";
+import { cn } from "@/lib/utils";
+
+export const MeContext = createContext<{ me: Me; logout: () => void } | null>(null);
+export function useMe() {
+	const ctx = useContext(MeContext);
+	if (!ctx) throw new Error("useMe outside admin");
+	return ctx;
+}
+
+export interface NavItem {
+	to: string;
+	label: string;
+	icon: LucideIcon;
+	roles: StaffRole[];
+	mobile?: boolean;
+}
+
+export const NAV: NavItem[] = [
+	{ to: "/admin", label: "Tổng quan", icon: LayoutDashboard, roles: ["admin", "sale"], mobile: true },
+	{ to: "/admin/concert", label: "Concert", icon: Music, roles: ["admin"] },
+	{ to: "/admin/don-hang", label: "Đơn hàng", icon: Ticket, roles: ["admin", "sale"], mobile: true },
+	{ to: "/admin/xep-xe", label: "Xếp xe", icon: Bus, roles: ["admin"], mobile: true },
+	{ to: "/admin/diem-danh", label: "Điểm danh", icon: UserCheck, roles: ["admin", "sale"] },
+	{ to: "/admin/khach-hang", label: "Khách hàng", icon: Users, roles: ["admin", "sale"], mobile: true },
+	{ to: "/admin/gioi-thieu", label: "Link giới thiệu", icon: Link2, roles: ["admin", "sale"], mobile: true },
+	{ to: "/admin/ma-giam-gia", label: "Mã giảm giá", icon: Tag, roles: ["admin"] },
+	{ to: "/admin/cai-dat", label: "Cài đặt", icon: Settings, roles: ["admin"] },
+];
+
+const ROLE_LABEL: Record<StaffRole, string> = { admin: "Quản trị viên", sale: "Nhân viên", driver: "Phụ xe" };
+
+export function AdminShell({ children }: { children: React.ReactNode }) {
+	const { me, logout } = useMe();
+	const items = NAV.filter((n) => n.roles.includes(me.role));
+	const mobileItems = items.filter((n) => n.mobile).slice(0, 5);
+	return (
+		<div className="min-h-dvh bg-muted/40 md:grid md:grid-cols-[240px_1fr]">
+			<aside className="sticky top-0 hidden h-dvh flex-col border-r border-border bg-background md:flex">
+				<div className="flex h-16 items-center gap-2 px-5">
+					<span className="flex size-8 items-center justify-center rounded-sm bg-primary text-primary-foreground">
+						<Bus className="size-5" />
+					</span>
+					<span className="text-headline-sm text-primary">Xe Ghép VAT</span>
+				</div>
+				<nav className="flex flex-1 flex-col gap-1 px-3">
+					{items.map((n) => (
+						<NavLink
+							key={n.to}
+							to={n.to}
+							end={n.to === "/admin"}
+							className={({ isActive }) =>
+								cn(
+									"flex h-11 items-center gap-3 rounded-md px-3 text-label-lg transition-colors",
+									isActive ? "bg-primary-soft text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+								)
+							}
+						>
+							<n.icon className="size-5" /> {n.label}
+						</NavLink>
+					))}
+				</nav>
+				<div className="flex items-center gap-3 border-t border-border p-4">
+					<span className="flex size-10 items-center justify-center rounded-full bg-primary-soft text-label-lg text-primary">
+						{me.name.slice(0, 1)}
+					</span>
+					<div className="min-w-0 flex-1">
+						<p className="truncate text-label-lg">{me.name}</p>
+						<p className="text-label-sm text-muted-foreground">{ROLE_LABEL[me.role]}</p>
+					</div>
+					<button type="button" onClick={logout} aria-label="Đăng xuất" className="flex size-10 items-center justify-center rounded-md hover:bg-muted">
+						<LogOut className="size-5 text-muted-foreground" />
+					</button>
+				</div>
+			</aside>
+
+			<div className="min-w-0 pb-20 md:pb-0">
+				<header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-border bg-background px-4 md:hidden">
+					<span className="text-headline-sm text-primary">Xe Ghép VAT</span>
+					<div className="flex items-center gap-1">
+						{items
+							.filter((n) => !n.mobile)
+							.map((n) => (
+								<NavLink key={n.to} to={n.to} aria-label={n.label} className={({ isActive }) => cn("flex size-10 items-center justify-center rounded-md", isActive ? "bg-primary-soft text-primary" : "text-muted-foreground")}>
+									<n.icon className="size-5" />
+								</NavLink>
+							))}
+						<button type="button" onClick={logout} aria-label="Đăng xuất" className="flex size-10 items-center justify-center rounded-md text-muted-foreground">
+							<LogOut className="size-5" />
+						</button>
+					</div>
+				</header>
+				<main className="mx-auto max-w-[1400px] p-4 md:p-8">{children}</main>
+			</div>
+
+			<nav className="fixed inset-x-0 bottom-0 z-30 grid border-t border-border bg-background md:hidden" style={{ gridTemplateColumns: `repeat(${mobileItems.length}, 1fr)` }}>
+				{mobileItems.map((n) => (
+					<NavLink
+						key={n.to}
+						to={n.to}
+						end={n.to === "/admin"}
+						className={({ isActive }) => cn("flex h-16 flex-col items-center justify-center gap-0.5 text-label-sm", isActive ? "text-primary" : "text-muted-foreground")}
+					>
+						<n.icon className="size-5" />
+						<span className="truncate">{n.label}</span>
+					</NavLink>
+				))}
+			</nav>
+		</div>
+	);
+}
+
+export function PageHeader({ title, children }: { title: string; children?: React.ReactNode }) {
+	return (
+		<div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+			<h1 className="text-headline-lg">{title}</h1>
+			{children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
+		</div>
+	);
+}
+
+export function Kpi({ label, value, hint, tone }: { label: string; value: React.ReactNode; hint?: string; tone?: "primary" | "success" }) {
+	return (
+		<div className="rounded-lg border border-border bg-background p-4">
+			<p className="text-label-md text-muted-foreground">{label}</p>
+			<p className={cn("mt-1 text-headline-lg tabular-nums", tone === "primary" && "text-primary", tone === "success" && "text-success")}>{value}</p>
+			{hint && <p className="text-label-sm text-muted-foreground">{hint}</p>}
+		</div>
+	);
+}
+
+/** Panel chi tiết trượt từ phải (máy tính) / toàn màn hình (điện thoại). */
+export function SidePanel({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode }) {
+	return (
+		<D.Root open={open} onOpenChange={(o) => !o && onClose()}>
+			<D.Portal>
+				<D.Overlay className="fixed inset-0 z-40 bg-black/30 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+				<D.Content className="fixed inset-y-0 right-0 z-50 flex w-full flex-col bg-background shadow-card outline-none data-[state=open]:animate-in data-[state=open]:slide-in-from-right-8 md:max-w-lg">
+					<div className="flex h-16 shrink-0 items-center justify-between border-b border-border px-5">
+						<D.Title className="text-headline-sm">{title}</D.Title>
+						<D.Close aria-label="Đóng" className="flex size-10 items-center justify-center rounded-md hover:bg-muted">
+							<X className="size-5" />
+						</D.Close>
+					</div>
+					<D.Description className="sr-only">{title}</D.Description>
+					<div className="flex-1 overflow-y-auto p-5">{children}</div>
+				</D.Content>
+			</D.Portal>
+		</D.Root>
+	);
+}
+
+export function Table({ children, className }: { children: React.ReactNode; className?: string }) {
+	return (
+		<div className={cn("overflow-x-auto rounded-lg border border-border bg-background", className)}>
+			<table className="w-full min-w-[640px] text-left text-body-sm">{children}</table>
+		</div>
+	);
+}
+export const Th = ({ children, className }: { children?: React.ReactNode; className?: string }) => (
+	<th className={cn("border-b border-border bg-muted/50 px-4 py-3 text-label-md text-muted-foreground", className)}>{children}</th>
+);
+export const Td = ({ children, className }: { children?: React.ReactNode; className?: string }) => (
+	<td className={cn("border-b border-hairline px-4 py-3", className)}>{children}</td>
+);
+
+/** Nhãn ngắn cho một chặng: "09/01 · Chiều đi · Ca sáng 09:00" */
+export function legLabel(l: { departAt: string; direction: "outbound" | "return"; shift: "morning" | "afternoon" | "evening" }) {
+	return `${formatDayMonth(l.departAt)} · ${DIRECTION_LABEL[l.direction]} · ${SHIFT_LABEL[l.shift]} ${formatTime(l.departAt)}`;
+}
+
+/** Danh sách chặng để chọn (xếp xe, điểm danh trực tiếp), concert gần nhất trước. */
+export function legOptions(concerts: AdminConcert[]) {
+	return concerts.flatMap((c) => c.legs.map((l) => ({ id: l.id, label: `${c.name} · ${legLabel(l)}`, departAt: l.departAt })));
+}
+
+/** Chặng nên mở mặc định: chặng sắp chạy gần nhất. */
+export function defaultLegId(concerts: AdminConcert[]): number | null {
+	const now = Date.now() - 3 * 3600_000;
+	const all = legOptions(concerts).sort((a, b) => a.departAt.localeCompare(b.departAt));
+	return (all.find((l) => new Date(l.departAt).getTime() >= now) ?? all[all.length - 1])?.id ?? null;
+}
+
+/** Đổi ISO sang giá trị cho input datetime-local theo giờ Việt Nam. */
+export function toLocalInput(iso: string): string {
+	const d = new Date(new Date(iso).getTime() + 7 * 3600_000);
+	return d.toISOString().slice(0, 16);
+}
+export function fromLocalInput(v: string): string {
+	return new Date(`${v}:00+07:00`).toISOString();
+}
+
+export function downloadUrl(url: string) {
+	const a = document.createElement("a");
+	a.href = url;
+	a.click();
+}

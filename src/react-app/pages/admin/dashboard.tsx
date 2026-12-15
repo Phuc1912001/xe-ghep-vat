@@ -1,0 +1,131 @@
+import { lazy, Suspense, useState } from "react";
+import { Link } from "react-router";
+import { formatDateTime, formatNumber, formatVnd } from "@shared/format";
+import type { AdminConcert, AdminOrderRow, DashboardData } from "@shared/types";
+import { NumberTicker } from "@/components/number-ticker";
+import { StatusBadge } from "@/components/ui/badge";
+import { Card, Skeleton } from "@/components/ui/card";
+import { Select } from "@/components/ui/input";
+import { useApi } from "@/hooks/use-api";
+import { Kpi, PageHeader, Table, Td, Th } from "./shared";
+
+const RevenueChart = lazy(() => import("./revenue-chart"));
+
+export function OrdersTable({ rows, onOpen }: { rows: AdminOrderRow[]; onOpen?: (id: number) => void }) {
+	return (
+		<Table>
+			<thead>
+				<tr>
+					<Th>Mã đơn</Th>
+					<Th>Khách</Th>
+					<Th>SĐT</Th>
+					<Th className="text-right">Số khách</Th>
+					<Th className="text-right">Tổng tiền</Th>
+					<Th>Phụ trách</Th>
+					<Th>Trạng thái</Th>
+					<Th>Thời gian</Th>
+				</tr>
+			</thead>
+			<tbody>
+				{rows.map((o) => (
+					<tr key={o.id} onClick={() => onOpen?.(o.id)} className={onOpen ? "cursor-pointer hover:bg-primary-soft/40" : undefined}>
+						<Td className="text-label-md">{o.code}</Td>
+						<Td>{o.customerName}</Td>
+						<Td className="tabular-nums">{o.customerPhone}</Td>
+						<Td className="text-right tabular-nums">{o.passengerCount}</Td>
+						<Td className="text-right tabular-nums">{formatVnd(o.totalAmount)}</Td>
+						<Td>{o.ownerName ?? "Chung"}</Td>
+						<Td>
+							<StatusBadge status={o.status} />
+						</Td>
+						<Td className="whitespace-nowrap text-muted-foreground">{formatDateTime(o.createdAt)}</Td>
+					</tr>
+				))}
+				{!rows.length && (
+					<tr>
+						<Td className="py-8 text-center text-muted-foreground">Chưa có đơn</Td>
+					</tr>
+				)}
+			</tbody>
+		</Table>
+	);
+}
+
+export default function Dashboard() {
+	const concerts = useApi<AdminConcert[]>("/admin/concerts");
+	const [concertId, setConcertId] = useState<string>("");
+	const dash = useApi<DashboardData>(`/admin/dashboard${concertId ? `?concertId=${concertId}` : ""}`, { pollMs: 30_000 });
+	const d = dash.data;
+	const maxOwner = Math.max(1, ...(d?.byOwner.map((o) => o.revenue) ?? [1]));
+
+	return (
+		<>
+			<PageHeader title="Tổng quan">
+				<Select value={concertId} onChange={(e) => setConcertId(e.target.value)} className="w-64">
+					<option value="">Tất cả concert</option>
+					{concerts.data?.map((c) => (
+						<option key={c.id} value={c.id}>
+							{c.name}
+						</option>
+					))}
+				</Select>
+			</PageHeader>
+
+			{!d ? (
+				<div className="grid gap-4 md:grid-cols-5">
+					{[0, 1, 2, 3, 4].map((i) => (
+						<Skeleton key={i} className="h-24" />
+					))}
+				</div>
+			) : (
+				<div className="flex flex-col gap-6">
+					<div className="grid grid-cols-2 gap-4 md:grid-cols-5">
+						<Kpi label="Doanh thu" tone="primary" value={<NumberTicker value={d.revenue} format={formatVnd} />} />
+						<Kpi label="Đơn đã thanh toán" value={<NumberTicker value={d.paidOrders} format={formatNumber} />} />
+						<Kpi label="Khách" value={<NumberTicker value={d.passengers} format={formatNumber} />} />
+						<Kpi label="Ghế còn trống" value={<NumberTicker value={d.seatsRemaining} format={formatNumber} />} hint="tính theo từng chặng" />
+						<Kpi label="Đã điểm danh" tone="success" value={`${Math.round(d.checkInRate * 100)}%`} />
+					</div>
+
+					<div className="grid gap-6 lg:grid-cols-[1fr_1.4fr]">
+						<Card className="p-5">
+							<h2 className="mb-4 text-headline-sm">Doanh thu theo người phụ trách</h2>
+							<div className="flex flex-col gap-4">
+								{d.byOwner.map((o) => (
+									<div key={o.ownerName}>
+										<div className="mb-1 flex justify-between text-body-sm">
+											<span className="text-label-md">{o.ownerName}</span>
+											<span className="tabular-nums">
+												{formatVnd(o.revenue)} · {o.orders} đơn · {o.passengers} khách
+											</span>
+										</div>
+										<div className="h-3 overflow-hidden rounded-full bg-primary-soft">
+											<div className="h-full rounded-full bg-primary transition-[width] duration-700 ease-out" style={{ width: `${(o.revenue / maxOwner) * 100}%` }} />
+										</div>
+									</div>
+								))}
+								{!d.byOwner.length && <p className="text-body-sm text-muted-foreground">Chưa có đơn đã thanh toán</p>}
+							</div>
+						</Card>
+						<Card className="p-5">
+							<h2 className="mb-2 text-headline-sm">Doanh thu theo ngày (30 ngày)</h2>
+							<Suspense fallback={<Skeleton className="h-60 w-full" />}>
+								{d.byDay.length ? <RevenueChart data={d.byDay} /> : <p className="py-16 text-center text-body-sm text-muted-foreground">Chưa có dữ liệu</p>}
+							</Suspense>
+						</Card>
+					</div>
+
+					<section>
+						<div className="mb-3 flex items-center justify-between">
+							<h2 className="text-headline-sm">Đơn mới nhất</h2>
+							<Link to="/admin/don-hang" className="text-label-md text-primary">
+								Xem tất cả
+							</Link>
+						</div>
+						<OrdersTable rows={d.latest} />
+					</section>
+				</div>
+			)}
+		</>
+	);
+}

@@ -36,3 +36,10 @@ export function distanceMeters(a: { lat: number; lng: number }, b: { lat: number
 
 export const prefersReducedMotion = () =>
 	typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Link Zalo: dùng link khách tự điền, hoặc số trong ô Zalo, không thì số điện thoại. */
+export function zaloLink(phone: string, zalo: string | null) {
+	if (zalo && /^https?:\/\//.test(zalo.trim())) return zalo.trim();
+	const digits = zalo?.replace(/[\s.-]/g, "").match(/0\d{9}/)?.[0];
+	return `https://zalo.me/${digits ?? phone.replace(/\D/g, "")}`;
+}
