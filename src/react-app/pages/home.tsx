@@ -1,15 +1,16 @@
-import { lazy, Suspense, useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ArrowLeftRight, Bus, ChevronDown, Map as MapIcon, MapPin, QrCode, Smartphone, UserCheck } from "lucide-react";
-import { formatDuration, formatVnd } from "@shared/format";
+import { formatDuration, formatNumber, formatVnd } from "@shared/format";
 import { PRICE_PER_LEG } from "@shared/pricing";
 import type { ConcertSummary, PickupPointDto } from "@shared/types";
 import { ConcertCard } from "@/components/concert-card";
-import { Reveal } from "@/components/reveal";
+import { CountUp, RevealHeading, RollText, ScrollHighlight, Stagger } from "@/components/home-motion";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { EmptyState, Skeleton } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { useApi } from "@/hooks/use-api";
+import { useHeroAnimation, useHeroCard } from "@/hooks/use-home-animations";
 import { useNow } from "@/hooks/use-now";
 import { cn } from "@/lib/utils";
 
@@ -96,7 +97,7 @@ function PickupSection({ points }: { points: PickupPointDto[] | null }) {
 		<section id="pickup" className="flex scroll-mt-20 flex-col gap-4 md:gap-6">
 			<div className="flex items-end justify-between gap-4">
 				<div className="flex flex-col gap-1">
-					<h2 className="text-headline-md md:text-headline-lg">Điểm đón tại các quận</h2>
+					<RevealHeading className="text-headline-md md:text-headline-lg">Điểm đón tại các quận</RevealHeading>
 					<p className="flex items-center gap-1.5 text-body-sm text-muted-foreground">
 						<span className="size-2 shrink-0 rounded-full bg-primary md:size-2.5" />
 						<span className="md:hidden">Chấm đỏ mận có cả đón chiều đi &amp; trả chiều về</span>
@@ -151,7 +152,7 @@ function PickupSection({ points }: { points: PickupPointDto[] | null }) {
 					</div>
 
 					{/* iPad / máy tính: lưới thẻ theo quận */}
-					<div className="hidden gap-4 md:grid md:grid-cols-3 lg:grid-cols-4">
+					<Stagger count={districts.length} className="hidden gap-4 md:grid md:grid-cols-3 lg:grid-cols-4">
 						{districts.map((d) => (
 							<div key={d} className="flex flex-col gap-2 rounded-lg border border-border p-4">
 								<h3 className="text-headline-sm">{d}</h3>
@@ -165,7 +166,7 @@ function PickupSection({ points }: { points: PickupPointDto[] | null }) {
 								</ul>
 							</div>
 						))}
-					</div>
+					</Stagger>
 				</>
 			)}
 
@@ -195,25 +196,46 @@ export default function HomePage() {
 	const list = concerts.data ?? [];
 	const next = list.find((c) => c.saleState === "open");
 
+	// Hero: tiêu đề tách từ, mô tả theo dòng, nút + dải tính năng; thẻ đếm ngược có parallax.
+	const heroRef = useRef<HTMLElement>(null);
+	const cardOuter = useRef<HTMLDivElement>(null);
+	const cardInner = useRef<HTMLDivElement>(null);
+	useHeroAnimation(heroRef);
+	useHeroCard(heroRef, cardOuter, cardInner, Boolean(next));
+
+	// Số liệu thật từ dữ liệu đang có (không bịa).
+	const stats = useMemo(() => {
+		if (!concerts.data || !points.data) return null;
+		const open = concerts.data.filter((c) => c.saleState === "open");
+		return [
+			{ value: points.data.length, label: "điểm đón" },
+			{ value: new Set(points.data.map((p) => p.district)).size, label: "quận có điểm đón" },
+			{ value: open.length, label: "concert đang mở đặt" },
+			{ value: open.reduce((n, c) => n + Math.max(0, c.capacity - c.booked), 0), label: "chỗ còn trống" },
+		];
+	}, [concerts.data, points.data]);
+
 	return (
 		<div className="mx-auto flex max-w-[1200px] flex-col gap-12 px-4 py-6 md:px-6 md:py-10">
-			{/* Banner */}
-			<section className="grid gap-6 rounded-lg bg-primary-soft p-6 md:grid-cols-[1.3fr_1fr] md:items-center md:p-10">
+			{/* Hero */}
+			<section ref={heroRef} className="grid gap-6 rounded-lg bg-primary-soft p-6 md:grid-cols-[1.3fr_1fr] md:items-center md:p-10">
 				<div className="flex flex-col gap-4">
-					<h1 className="text-display-sm text-balance text-primary-dark md:text-display-lg">Đi concert không lo về muộn</h1>
-					<p className="text-body-md text-pretty md:text-body-lg">
+					<h1 data-anim="hero-title" className="text-display-sm text-balance text-primary-dark md:text-display-lg">
+						Đi concert không lo về muộn
+					</h1>
+					<p data-anim="hero-lead" className="text-body-md text-pretty md:text-body-lg">
 						Xe ghép đón tận quận, về tận nơi. <span className="text-label-lg text-primary">{formatVnd(PRICE_PER_LEG)}</span> một
 						chiều, <span className="text-label-lg text-primary">{formatVnd(PRICE_PER_LEG * 2)}</span> hai chiều. Không phụ phí.
 					</p>
-					<div className="flex flex-col gap-2 sm:flex-row">
-						<a href="#concerts" className={buttonVariants()}>
-							Đặt xe ngay
+					<div data-anim="hero-extra" className="flex flex-col gap-2 sm:flex-row">
+						<a href="#concerts" className={cn(buttonVariants(), "cta-motion")}>
+							<RollText>Đặt xe ngay</RollText>
 						</a>
-						<a href="#pickup" className={buttonVariants({ variant: "outline" })}>
-							Xem điểm đón
+						<a href="#pickup" className={cn(buttonVariants({ variant: "outline" }), "cta-motion")}>
+							<RollText>Xem điểm đón</RollText>
 						</a>
 					</div>
-					<div className="grid grid-cols-2 gap-2 pt-1 text-body-sm">
+					<div data-anim="hero-extra" className="grid grid-cols-2 gap-2 pt-1 text-body-sm">
 						{[
 							[MapPin, `${points.data?.length ?? "Nhiều"} điểm đón`],
 							[ArrowLeftRight, "Đón trả 2 chiều"],
@@ -222,91 +244,111 @@ export default function HomePage() {
 						].map(([Icon, text]) => {
 							const I = Icon as typeof MapPin;
 							return (
-								<span key={text as string} className="flex items-center gap-1.5">
+								<span key={String(text).replace(/^\S+ /, "")} className="flex items-center gap-1.5">
 									<I className="size-5 text-primary" /> {text as string}
 								</span>
 							);
 						})}
 					</div>
 				</div>
-				{next && <NextConcertCountdown concert={next} />}
+				{next && (
+					<div ref={cardOuter}>
+						<div ref={cardInner}>
+							<NextConcertCountdown concert={next} />
+						</div>
+					</div>
+				)}
+			</section>
+
+			{/* Số liệu + đoạn giới thiệu sáng dần theo cuộn */}
+			<section className="flex flex-col gap-8">
+				{stats ? (
+					<div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
+						{stats.map((s) => (
+							<div key={s.label} className="flex flex-col gap-1 rounded-lg border border-border p-4 md:p-5">
+								<CountUp value={s.value} format={formatNumber} className="text-display-sm text-primary" />
+								<span className="text-body-sm text-muted-foreground">{s.label}</span>
+							</div>
+						))}
+					</div>
+				) : (
+					<Skeleton className="h-24 w-full md:h-28" />
+				)}
+				<ScrollHighlight className="max-w-3xl text-headline-md text-pretty md:text-headline-lg">
+					{`Khó nhất khi đi concert thường là lúc tan show: đường đông, khó gọi xe, về nhà muộn. Xe Ghép VAT gom các bạn cùng khu vực lên một chuyến, đón ở điểm cố định gần nhà, chờ hết show rồi chở về, giá cố định ${formatVnd(PRICE_PER_LEG)} một chiều.`}
+				</ScrollHighlight>
 			</section>
 
 			{/* Concert */}
-			<Reveal>
-				<section id="concerts" className="flex scroll-mt-20 flex-col gap-4">
-					<h2 className="text-headline-md">Concert đang mở đặt xe</h2>
-					{concerts.loading ? (
-						<div className="flex gap-4 overflow-hidden">
-							{[0, 1, 2].map((i) => (
-								<Skeleton key={i} className="h-[420px] w-[300px] shrink-0" />
-							))}
-						</div>
-					) : list.length ? (
-						<div className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0">
-							{list.map((c) => (
-								<ConcertCard key={c.code} concert={c} />
-							))}
-						</div>
-					) : (
-						<EmptyState icon={<Bus />} title="Chưa có concert mở bán">
-							Quay lại sau nhé, hoặc nhắn hỗ trợ để được báo khi mở bán.
-						</EmptyState>
-					)}
-				</section>
-			</Reveal>
-
-			<Reveal>
-				<PickupSection points={points.data} />
-			</Reveal>
-
-			{/* 3 bước */}
-			<Reveal>
-				<section className="flex flex-col gap-4">
-					<h2 className="text-headline-md">Đặt xe trong 3 bước</h2>
-					<div className="grid gap-4 md:grid-cols-3">
-						{[
-							[Bus, "1. Chọn chuyến", "Chọn ngày đi, ca xe và điểm đón gần bạn nhất."],
-							[QrCode, "2. Thanh toán VietQR", "Quét mã bằng app ngân hàng, hệ thống tự xác nhận vé."],
-							[UserCheck, "3. Điểm danh lên xe", "Quét QR trên xe và nhập SĐT để lên xe nhanh."],
-						].map(([Icon, t, d]) => {
-							const I = Icon as typeof Bus;
-							return (
-								<div key={t as string} className="flex gap-4 rounded-lg border border-border p-4">
-									<span className="flex size-12 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary">
-										<I className="size-6" />
-									</span>
-									<div>
-										<h3 className="text-headline-sm">{t as string}</h3>
-										<p className="text-body-sm text-muted-foreground">{d as string}</p>
-									</div>
-								</div>
-							);
-						})}
-					</div>
-				</section>
-			</Reveal>
-
-			{/* FAQ */}
-			<Reveal>
-				<section className="flex flex-col gap-4">
-					<h2 className="text-headline-md">Câu hỏi thường gặp</h2>
-					<div className="flex flex-col divide-y divide-hairline rounded-lg border border-border">
-						{FAQ.map((f) => (
-							<details key={f.q} className="group px-4">
-								<summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 text-label-lg [&::-webkit-details-marker]:hidden">
-									{f.q}
-									<ChevronDown className="size-5 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180" />
-								</summary>
-								<p className="pb-4 text-body-md text-muted-foreground">{f.a}</p>
-							</details>
+			<section id="concerts" className="flex scroll-mt-20 flex-col gap-4">
+				<RevealHeading className="text-headline-md">Concert đang mở đặt xe</RevealHeading>
+				{concerts.loading ? (
+					<div className="flex gap-4 overflow-hidden">
+						{[0, 1, 2].map((i) => (
+							<Skeleton key={i} className="h-[420px] w-[300px] shrink-0" />
 						))}
 					</div>
-					<p className="text-body-sm text-muted-foreground">
-						Đã đặt vé? <Link to="/tra-cuu" className="text-primary underline-offset-4 hover:underline">Tra cứu vé tại đây</Link>
-					</p>
-				</section>
-			</Reveal>
+				) : list.length ? (
+					<Stagger
+						count={list.length}
+						className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0"
+					>
+						{list.map((c) => (
+							<ConcertCard key={c.code} concert={c} />
+						))}
+					</Stagger>
+				) : (
+					<EmptyState icon={<Bus />} title="Chưa có concert mở bán">
+						Quay lại sau nhé, hoặc nhắn hỗ trợ để được báo khi mở bán.
+					</EmptyState>
+				)}
+			</section>
+
+			<PickupSection points={points.data} />
+
+			{/* 3 bước */}
+			<section className="flex flex-col gap-4">
+				<RevealHeading className="text-headline-md">Đặt xe trong 3 bước</RevealHeading>
+				<Stagger count={3} className="grid gap-4 md:grid-cols-3">
+					{[
+						[Bus, "1. Chọn chuyến", "Chọn ngày đi, ca xe và điểm đón gần bạn nhất."],
+						[QrCode, "2. Thanh toán VietQR", "Quét mã bằng app ngân hàng, hệ thống tự xác nhận vé."],
+						[UserCheck, "3. Điểm danh lên xe", "Quét QR trên xe và nhập SĐT để lên xe nhanh."],
+					].map(([Icon, t, d]) => {
+						const I = Icon as typeof Bus;
+						return (
+							<div key={t as string} className="flex gap-4 rounded-lg border border-border p-4">
+								<span className="flex size-12 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary">
+									<I className="size-6" />
+								</span>
+								<div>
+									<h3 className="text-headline-sm">{t as string}</h3>
+									<p className="text-body-sm text-muted-foreground">{d as string}</p>
+								</div>
+							</div>
+						);
+					})}
+				</Stagger>
+			</section>
+
+			{/* FAQ */}
+			<section className="flex flex-col gap-4">
+				<RevealHeading className="text-headline-md">Câu hỏi thường gặp</RevealHeading>
+				<Stagger count={FAQ.length} className="flex flex-col divide-y divide-hairline rounded-lg border border-border">
+					{FAQ.map((f) => (
+						<details key={f.q} className="group px-4">
+							<summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 text-label-lg [&::-webkit-details-marker]:hidden">
+								{f.q}
+								<ChevronDown className="size-5 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180" />
+							</summary>
+							<p className="pb-4 text-body-md text-muted-foreground">{f.a}</p>
+						</details>
+					))}
+				</Stagger>
+				<p className="text-body-sm text-muted-foreground">
+					Đã đặt vé? <Link to="/tra-cuu" className="text-primary underline-offset-4 hover:underline">Tra cứu vé tại đây</Link>
+				</p>
+			</section>
 		</div>
 	);
 }

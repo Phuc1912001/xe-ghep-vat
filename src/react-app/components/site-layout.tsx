@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router";
-import { Bus, Menu, MessageCircle, Phone, RefreshCcw, Search, X } from "lucide-react";
+import { Menu, MessageCircle, Phone, RefreshCcw, Search, X } from "lucide-react";
+import { LogoLockup } from "@/components/brand";
 import { useApi } from "@/hooks/use-api";
+import { useScrollHeader } from "@/hooks/use-scroll-header";
 import { captureReferral } from "@/lib/referral";
 import { cn } from "@/lib/utils";
 
@@ -18,11 +20,8 @@ export function useSiteConfig() {
 
 export function Logo() {
 	return (
-		<Link to="/" className="flex items-center gap-2">
-			<span className="flex size-8 items-center justify-center rounded-sm bg-primary text-primary-foreground">
-				<Bus className="size-5" />
-			</span>
-			<span className="text-headline-sm text-primary">Xe Ghép VAT</span>
+		<Link to="/" aria-label="Xe Ghép VAT, về trang chủ">
+			<LogoLockup tagline />
 		</Link>
 	);
 }
@@ -34,12 +33,28 @@ function SiteHeader() {
 	const [openAt, setOpenAt] = useState<string | null>(null);
 	const open = openAt === here;
 	const setOpen = (fn: (o: boolean) => boolean) => setOpenAt(fn(open) ? here : null);
+	// Ẩn khi cuộn xuống chỉ ở trang chủ (trang đặt xe có khung tóm tắt dính ngay dưới header).
+	const isHome = loc.pathname === "/";
+	const { hidden, scrolled } = useScrollHeader(isHome && !open);
+	const glass = !isHome || scrolled || open;
 	const links = [
 		{ to: "/#concerts", label: "Concert" },
 		{ to: "/#pickup", label: "Điểm đón" },
 	];
 	return (
-		<header className="sticky top-0 z-30 border-b border-hairline bg-background/95 backdrop-blur">
+		<header
+			className={cn(
+				"sticky top-0 z-30 border-b transition-[translate,border-color] duration-300 ease-enter motion-reduce:transition-none",
+				hidden && "-translate-y-full",
+				glass ? "border-hairline" : "border-transparent",
+			)}
+		>
+			{/* Hai lớp nền: đặc ở đầu trang, kính mờ khi đã cuộn. Chỉ đổi opacity để mượt. */}
+			<span aria-hidden className={cn("absolute inset-0 -z-10 bg-background transition-opacity duration-300", glass && "opacity-0")} />
+			<span
+				aria-hidden
+				className={cn("absolute inset-0 -z-10 bg-background/75 backdrop-blur-md transition-opacity duration-300", !glass && "opacity-0")}
+			/>
 			<div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between px-4 md:px-6">
 				<Logo />
 				<nav className="hidden items-center gap-6 md:flex">

@@ -15,6 +15,7 @@ import { newOrderCode } from "./codes";
 import { seatLeg } from "./durable";
 import { HttpError, notFound } from "./errors";
 import { paymentInfo } from "./payment";
+import { createPayosLink, payosConfigured } from "./payos";
 
 const {
 	auditLogs,
@@ -231,7 +232,13 @@ export async function createOrder(db: Db, env: Env, input: CreateOrderRequest): 
 }
 
 /** Thông tin đơn cho khách (trang thanh toán, tra cứu vé). */
-export async function getOrderView(db: Db, env: Env, code: string, phone?: string): Promise<OrderView> {
+export async function getOrderView(
+	db: Db,
+	env: Env,
+	code: string,
+	phone?: string,
+	opts: { origin?: string } = {},
+): Promise<OrderView> {
 	const [row] = await db
 		.select({ order: orders, customer: customers, concert: concerts })
 		.from(orders)
@@ -239,6 +246,24 @@ export async function getOrderView(db: Db, env: Env, code: string, phone?: strin
 		.innerJoin(concerts, eq(concerts.id, orders.concertId))
 		.where(or(eq(orders.code, code.trim().toUpperCase()), eq(orders.paymentCode, code.trim().toUpperCase())));
 	if (!row || (phone !== undefined && row.customer.phone !== normalizePhone(phone))) throw notFound("đơn");
+
+	// Đơn đang chờ trả tiền mà chưa có link payOS: tạo một lần rồi lưu lại (lỗi thì dùng VietQR thường)
+	const o = row.order;
+	if (opts.origin && o.status === "pending" && !o.payosLink && o.holdExpiresAt.getTime() > Date.now() && payosConfigured(env)) {
+		const link = await createPayosLink(env, {
+			orderCode: o.id,
+			amount: o.totalAmount,
+			description: o.paymentCode,
+			returnUrl: `${opts.origin}/thanh-toan/${o.code}`,
+			cancelUrl: `${opts.origin}/thanh-toan/${o.code}`,
+			buyerName: row.customer.name,
+			buyerPhone: row.customer.phone,
+		});
+		if (link) {
+			await db.update(orders).set({ payosLink: link }).where(and(eq(orders.id, o.id), isNull(orders.payosLink)));
+			o.payosLink = link;
+		}
+	}
 
 	const legs = await db
 		.select({
@@ -268,7 +293,6 @@ export async function getOrderView(db: Db, env: Env, code: string, phone?: strin
 		.orderBy(desc(changeRequests.createdAt))
 		.limit(1);
 
-	const o = row.order;
 	return {
 		code: o.code,
 		status: o.status === "pending" && o.holdExpiresAt.getTime() < Date.now() ? "expired" : o.status,
@@ -294,7 +318,7 @@ export async function getOrderView(db: Db, env: Env, code: string, phone?: strin
 				? { plate: l.plate, seatType: l.seatType!, driverName: l.driverName, driverPhone: l.driverPhone }
 				: null,
 		})),
-		payment: paymentInfo(env, o.totalAmount, o.paymentCode),
+		payment: paymentInfo(env, o.totalAmount, o.paymentCode, o.payosLink),
 		changeDeadline: row.concert.changeDeadline.toISOString(),
 		changeRequest: request
 			? { kind: request.kind as ChangeKind, message: request.message, createdAt: request.createdAt.toISOString() }

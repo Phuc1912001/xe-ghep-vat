@@ -19,6 +19,16 @@ import {
 	uniqueIndex,
 } from "drizzle-orm/pg-core";
 
+/** Link thanh toán payOS đã tạo cho một đơn (lưu ở orders.payos_link). */
+export interface PayosLink {
+	linkId: string;
+	bin: string;
+	accountNumber: string;
+	accountName: string;
+	description: string;
+	checkoutUrl: string;
+}
+
 const id = () => integer().primaryKey().generatedAlwaysAsIdentity();
 const createdAt = () => timestamp({ withTimezone: true }).notNull().defaultNow();
 
@@ -159,6 +169,7 @@ export const orders = pgTable(
 		voucherId: integer().references(() => vouchers.id),
 		status: orderStatusEnum().notNull().default("pending"),
 		paymentCode: text().notNull().unique(), // nội dung chuyển khoản, để khớp tiền về
+		payosLink: jsonb().$type<PayosLink>(), // link thanh toán payOS (orderCode = id đơn), null = chưa tạo / không dùng payOS
 		holdExpiresAt: timestamp({ withTimezone: true }).notNull(),
 		ownerStaffId: integer().references(() => staff.id), // null = khách chung
 		ownerSource: ownerSourceEnum().notNull().default("none"),

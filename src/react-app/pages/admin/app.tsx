@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { Navigate, Route, Routes, useNavigate } from "react-router";
-import { Bus } from "lucide-react";
+import { LogoMark } from "@/components/brand";
 import type { Me } from "@shared/types";
 import { Button } from "@/components/ui/button";
 import { Card, Skeleton, Spinner } from "@/components/ui/card";
@@ -27,10 +27,10 @@ function LoginPage({ onLogin }: { onLogin: (me: Me) => void }) {
 		<div className="flex min-h-dvh items-center justify-center bg-primary-soft/60 p-4">
 			<Card className="flex w-full max-w-sm flex-col gap-6 p-6 md:p-8">
 				<div className="flex flex-col items-center gap-2">
-					<span className="flex size-12 items-center justify-center rounded-md bg-primary text-primary-foreground">
-						<Bus className="size-7" />
+					<LogoMark className="size-14" />
+					<span className="text-headline-sm font-extrabold tracking-tight">
+						Xe Ghép <span className="text-primary">VAT</span>
 					</span>
-					<span className="text-headline-sm text-primary">Xe Ghép VAT</span>
 					<h1 className="text-headline-lg">Đăng nhập quản trị</h1>
 				</div>
 				<form

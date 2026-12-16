@@ -167,12 +167,12 @@ export const publicRoutes = new Hono<AppEnv>()
 		const db = c.get("db");
 		const code = await createOrder(db, c.env, input);
 		cache.delete(`concert:${input.concertCode.toUpperCase()}`);
-		return c.json(await getOrderView(db, c.env, code), 201);
+		return c.json(await getOrderView(db, c.env, code, undefined, { origin: new URL(c.req.url).origin }), 201);
 	})
 
 	.post("/orders/lookup", async (c) => {
 		const body = parse(lookupSchema, await c.req.json());
-		return c.json(await getOrderView(c.get("db"), c.env, body.code, body.phone));
+		return c.json(await getOrderView(c.get("db"), c.env, body.code, body.phone, { origin: new URL(c.req.url).origin }));
 	})
 
 	.post("/orders/change-request", async (c) => {

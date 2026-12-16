@@ -4,6 +4,7 @@ import { Music } from "lucide-react";
 import { formatDateRange, formatDuration, formatNumber, formatVnd } from "@shared/format";
 import { PRICE_PER_LEG } from "@shared/pricing";
 import type { ConcertSummary } from "@shared/types";
+import { RollText } from "@/components/home-motion";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { useNow } from "@/hooks/use-now";
@@ -34,10 +35,11 @@ export function ConcertCard({ concert }: { concert: ConcertSummary }) {
 	const closesIn = new Date(concert.bookingClosesAt).getTime() - now;
 	const opensIn = new Date(concert.bookingOpensAt).getTime() - now;
 
+	// lift-card (index.css): hover nâng 6px, bóng đậm hơn, ảnh zoom nhẹ. Chỉ trên máy tính có chuột.
 	return (
-		<article className="group flex w-[300px] shrink-0 snap-start flex-col overflow-hidden rounded-lg border border-border bg-card shadow-card transition-transform duration-200 ease-out md:w-auto md:hover:-translate-y-0.5">
-			<div className="aspect-video w-full bg-muted">
-				<ConcertImage concert={concert} className={closed ? "grayscale" : undefined} />
+		<article className="lift-card group relative flex w-[300px] shrink-0 snap-start flex-col rounded-lg border border-border bg-card shadow-card md:w-auto">
+			<div className="aspect-video w-full overflow-hidden rounded-t-lg bg-muted">
+				<ConcertImage concert={concert} className={cn("lift-img", closed && "grayscale")} />
 			</div>
 			<div className="flex flex-1 flex-col gap-2 p-4">
 				{closed ? (
@@ -86,8 +88,8 @@ export function ConcertCard({ concert }: { concert: ConcertSummary }) {
 							{concert.saleState === "upcoming" ? "Chưa mở bán" : "Đã đóng"}
 						</span>
 					) : (
-						<Link to={`/book/${concert.code}`} className={cn(buttonVariants(), "w-full")}>
-							Chọn chuyến
+						<Link to={`/book/${concert.code}`} className={cn(buttonVariants(), "cta-motion w-full")}>
+							<RollText>Chọn chuyến</RollText>
 						</Link>
 					)}
 				</div>

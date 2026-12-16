@@ -7,6 +7,7 @@ import { Hono } from "hono";
 import { eq } from "drizzle-orm";
 import { schema } from "../db";
 import { markOrderPaid, recordPayment } from "../lib/orders";
+import { payosConfigured, verifyPayosWebhook } from "../lib/payos";
 import type { AppEnv } from "../types";
 
 const { orders } = schema;
@@ -31,7 +32,46 @@ function safeEqual(a: string, b: string) {
 	return diff === 0;
 }
 
-export const webhookRoutes = new Hono<AppEnv>().post("/sepay", async (c) => {
+/** Giờ Việt Nam "2026-12-15 14:02:37" → Date; sai định dạng thì lấy giờ hiện tại. */
+function vnTime(s: string | undefined) {
+	const d = new Date(`${(s ?? "").replace(" ", "T")}+07:00`);
+	return Number.isNaN(d.getTime()) ? new Date() : d;
+}
+
+export const webhookRoutes = new Hono<AppEnv>()
+	/**
+	 * Webhook payOS: khách trả tiền qua link payOS thì payOS gọi vào đây.
+	 * Cấu hình ở my.payos.vn → Kênh thanh toán → Webhook URL: https://<web>/api/webhooks/payos
+	 * (khi lưu, payOS gửi một yêu cầu thử; đơn không khớp nên chỉ trả về thành công).
+	 */
+	.post("/payos", async (c) => {
+		if (!payosConfigured(c.env)) return c.json({ success: false, error: "payOS chưa được cấu hình" }, 503);
+		const body = (await c.req.json().catch(() => null)) as { code?: string; success?: boolean } | null;
+		const data = await verifyPayosWebhook(c.env, body);
+		if (!data) return c.json({ success: false }, 401);
+		if (body?.code !== "00" || data.code !== "00") return c.json({ success: true });
+
+		const db = c.get("db");
+		const [order] = Number.isSafeInteger(data.orderCode)
+			? await db.select().from(orders).where(eq(orders.id, data.orderCode))
+			: [];
+		// Chỉ nhận khi đúng link đã tạo cho đơn này (yêu cầu thử của payOS hay link lạ sẽ không khớp)
+		if (!order || order.payosLink?.linkId !== data.paymentLinkId) return c.json({ success: true });
+
+		const paidAt = vnTime(data.transactionDateTime);
+		const paymentId = await recordPayment(db, {
+			orderId: order.id,
+			provider: "payos",
+			amount: Math.round(data.amount),
+			bankTxnId: String(data.reference || data.paymentLinkId),
+			content: data.description,
+			paidAt,
+			raw: data,
+		});
+		if (paymentId && data.amount >= order.totalAmount) await markOrderPaid(db, c.env, order.id, { paidAt });
+		return c.json({ success: true });
+	})
+	.post("/sepay", async (c) => {
 	const key = c.env.SEPAY_API_KEY;
 	if (!key) return c.json({ success: false, error: "SePay chưa được cấu hình" }, 503);
 	const auth = c.req.header("Authorization") ?? "";

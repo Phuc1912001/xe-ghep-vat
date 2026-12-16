@@ -1,0 +1,1 @@
+ALTER TABLE "orders" ADD COLUMN "payos_link" jsonb;

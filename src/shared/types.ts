@@ -98,6 +98,7 @@ export interface PaymentInfo {
 	bankName: string;
 	accountNo: string;
 	accountName: string;
+	content: string; // nội dung chuyển khoản phải ghi đúng
 	qrUrl: string | null; // null khi chưa cấu hình tài khoản nhận tiền
 }
 

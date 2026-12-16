@@ -220,10 +220,10 @@ export default function PayPage() {
 							</>
 						)}
 						<CopyRow label="Số tiền" value={String(order.totalAmount)} display={formatVnd(order.totalAmount)} />
-						<CopyRow label="Nội dung CK" value={order.code} />
+						<CopyRow label="Nội dung CK" value={order.payment.content} />
 					</div>
 					<p className="text-center text-body-sm text-muted-foreground">
-						Giữ đúng nội dung <b className="text-foreground">{order.code}</b> để hệ thống tự xác nhận
+						Giữ đúng nội dung <b className="text-foreground">{order.payment.content}</b> để hệ thống tự xác nhận
 					</p>
 					{order.payment.qrUrl && (
 						<a href={order.payment.qrUrl} download={`vietqr-${order.code}.png`} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline" })}>

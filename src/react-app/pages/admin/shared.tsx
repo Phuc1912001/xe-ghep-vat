@@ -19,6 +19,7 @@ import {
 import type { AdminConcert, Me, StaffRole } from "@shared/types";
 import { DIRECTION_LABEL, SHIFT_LABEL } from "@shared/types";
 import { formatDayMonth, formatTime } from "@shared/format";
+import { LogoLockup } from "@/components/brand";
 import { cn } from "@/lib/utils";
 
 export const MeContext = createContext<{ me: Me; logout: () => void } | null>(null);
@@ -67,10 +68,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 			</Suspense>
 			<aside className="sticky top-0 hidden h-dvh flex-col border-r border-border bg-background md:flex">
 				<div className="flex h-16 items-center gap-2 px-5">
-					<span className="flex size-8 items-center justify-center rounded-sm bg-primary text-primary-foreground">
-						<Bus className="size-5" />
-					</span>
-					<span className="text-headline-sm text-primary">Xe Ghép VAT</span>
+					<LogoLockup />
 				</div>
 				<nav className="flex flex-1 flex-col gap-1 px-3">
 					{items.map((n) => (
