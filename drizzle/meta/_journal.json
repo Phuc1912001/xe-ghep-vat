@@ -29,6 +29,20 @@
       "when": 1797392038753,
       "tag": "0003_payos_link",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797402386309,
+      "tag": "0004_payment_safety",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797403754668,
+      "tag": "0005_staff_session_version",
+      "breakpoints": true
     }
   ]
 }

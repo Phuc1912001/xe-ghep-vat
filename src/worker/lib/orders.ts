@@ -5,17 +5,17 @@
  *   2. Không link, có mã giảm giá riêng của ai: đơn tính cho người đó.
  *   3. Không có gì: giữ người đang giữ khách (theo SĐT); khách mới thì là "Chung".
  */
-import { and, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { calcDiscount, calcSubtotal } from "@shared/pricing";
 import { formatWeekdayDate } from "@shared/format";
 import { normalizePhone } from "@shared/phone";
 import { DIRECTION_LABEL, SHIFT_LABEL, type ChangeKind, type CreateOrderRequest, type OrderView } from "@shared/types";
 import { schema, type Db } from "../db";
 import { newOrderCode } from "./codes";
-import { seatLeg } from "./durable";
+import { orderLive, seatLeg } from "./durable";
 import { HttpError, notFound } from "./errors";
 import { paymentInfo } from "./payment";
-import { createPayosLink, payosConfigured } from "./payos";
+import { cancelPayosLink, createPayosLink, getPayosStatus, payosConfigured, payosTime } from "./payos";
 
 const {
 	auditLogs,
@@ -83,7 +83,33 @@ function legLabel(l: { departAt: Date; direction: "outbound" | "return"; shift: 
 	return `${formatWeekdayDate(l.departAt)} · ${DIRECTION_LABEL[l.direction]} · ${SHIFT_LABEL[l.shift]}`;
 }
 
+/** Lỗi trùng khoá duy nhất của Postgres (drizzle có thể bọc lỗi gốc trong cause). */
+function isUniqueViolation(err: unknown, constraint: string): boolean {
+	let e = err as { code?: string; constraint_name?: string; cause?: unknown } | undefined;
+	for (let i = 0; e && i < 3; i++) {
+		if (e.code === "23505" && e.constraint_name === constraint) return true;
+		e = e.cause as typeof e;
+	}
+	return false;
+}
+
+/** Đơn đã tạo bằng mã chống trùng này (khách bấm lại sau khi mạng rớt). Khác số điện thoại thì không trả. */
+async function findOrderByClientKey(db: Db, clientKey: string, phone: string): Promise<string | null> {
+	const [row] = await db
+		.select({ code: orders.code, phone: customers.phone })
+		.from(orders)
+		.innerJoin(customers, eq(customers.id, orders.customerId))
+		.where(eq(orders.clientKey, clientKey));
+	if (!row) return null;
+	if (row.phone !== normalizePhone(phone)) throw new HttpError(409, "Vui lòng tải lại trang rồi đặt lại");
+	return row.code;
+}
+
 export async function createOrder(db: Db, env: Env, input: CreateOrderRequest): Promise<string> {
+	if (input.clientKey) {
+		const existing = await findOrderByClientKey(db, input.clientKey, input.customer.phone);
+		if (existing) return existing;
+	}
 	const [concert] = await db.select().from(concerts).where(eq(concerts.code, input.concertCode));
 	if (!concert || !concert.published) throw notFound("concert");
 	const now = Date.now();
@@ -186,8 +212,15 @@ export async function createOrder(db: Db, env: Env, input: CreateOrderRequest): 
 				const [c] = await tx
 					.insert(customers)
 					.values({ phone, ...customerData })
+					.onConflictDoNothing({ target: customers.phone })
 					.returning({ id: customers.id });
-				customerId = c.id;
+				if (c) customerId = c.id;
+				else {
+					// Cùng SĐT vừa được một yêu cầu khác tạo xong (khách bấm hai lần cùng lúc): dùng luôn bản ghi đó
+					const [other] = await tx.select({ id: customers.id }).from(customers).where(eq(customers.phone, phone)).for("update");
+					await tx.update(customers).set(customerData).where(eq(customers.id, other.id));
+					customerId = other.id;
+				}
 			}
 
 			const [order] = await tx
@@ -206,6 +239,7 @@ export async function createOrder(db: Db, env: Env, input: CreateOrderRequest): 
 					holdExpiresAt,
 					ownerStaffId,
 					ownerSource,
+					clientKey: input.clientKey ?? null,
 				})
 				.returning({ id: orders.id });
 
@@ -226,6 +260,11 @@ export async function createOrder(db: Db, env: Env, input: CreateOrderRequest): 
 		});
 	} catch (err) {
 		await Promise.all(reserved.map((id) => seatLeg(env, id).release(code)));
+		// Hai lần bấm cùng lúc với cùng mã chống trùng: lần sau trả về đơn của lần trước
+		if (input.clientKey && isUniqueViolation(err, "orders_client_key_uniq")) {
+			const existing = await findOrderByClientKey(db, input.clientKey, input.customer.phone);
+			if (existing) return existing;
+		}
 		throw err;
 	}
 	return code;
@@ -247,8 +286,17 @@ export async function getOrderView(
 		.where(or(eq(orders.code, code.trim().toUpperCase()), eq(orders.paymentCode, code.trim().toUpperCase())));
 	if (!row || (phone !== undefined && row.customer.phone !== normalizePhone(phone))) throw notFound("đơn");
 
-	// Đơn đang chờ trả tiền mà chưa có link payOS: tạo một lần rồi lưu lại (lỗi thì dùng VietQR thường)
 	const o = row.order;
+	// Khách đang mở trang: hỏi thẳng payOS (tối đa 15 giây một lần) phòng khi webhook không tới
+	if (opts.origin && o.payosLink && needsReconcile(o) && throttle(o.id)) {
+		const r = await reconcilePayos(db, env, o);
+		if (r && r !== "none") {
+			const [fresh] = await db.select().from(orders).where(eq(orders.id, o.id));
+			if (fresh) Object.assign(o, fresh);
+		}
+	}
+
+	// Đơn đang chờ trả tiền mà chưa có link payOS: tạo một lần rồi lưu lại (lỗi thì thử lại lần hỏi sau)
 	if (opts.origin && o.status === "pending" && !o.payosLink && o.holdExpiresAt.getTime() > Date.now() && payosConfigured(env)) {
 		const link = await createPayosLink(env, {
 			orderCode: o.id,
@@ -258,6 +306,7 @@ export async function getOrderView(
 			cancelUrl: `${opts.origin}/thanh-toan/${o.code}`,
 			buyerName: row.customer.name,
 			buyerPhone: row.customer.phone,
+			expiresAt: o.holdExpiresAt,
 		});
 		if (link) {
 			await db.update(orders).set({ payosLink: link }).where(and(eq(orders.id, o.id), isNull(orders.payosLink)));
@@ -318,7 +367,7 @@ export async function getOrderView(
 				? { plate: l.plate, seatType: l.seatType!, driverName: l.driverName, driverPhone: l.driverPhone }
 				: null,
 		})),
-		payment: paymentInfo(env, o.totalAmount, o.paymentCode, o.payosLink),
+		payment: paymentInfo(env, o.totalAmount, o.paymentCode, o.payosLink, payosConfigured(env)),
 		changeDeadline: row.concert.changeDeadline.toISOString(),
 		changeRequest: request
 			? { kind: request.kind as ChangeKind, message: request.message, createdAt: request.createdAt.toISOString() }
@@ -371,7 +420,13 @@ export async function markOrderPaid(
 	});
 	if (result.changed) {
 		const legIds = await orderLegIds(db, orderId);
-		await Promise.all(legIds.map((id) => seatLeg(env, id).confirm(result.order.code, result.order.passengerCount)));
+		await Promise.all([
+			...legIds.map((id) => seatLeg(env, id).confirm(result.order.code, result.order.passengerCount)),
+			// Báo trang thanh toán đang mở: chỉ gửi tín hiệu, trang tự tải lại đơn (cần số điện thoại)
+			orderLive(env, result.order.code)
+				.broadcast(JSON.stringify({ type: "paid" }))
+				.catch(() => undefined),
+		]);
 	}
 	return result.ok;
 }
@@ -410,7 +465,142 @@ export async function closeOrder(
 		return o;
 	});
 	const legIds = await orderLegIds(db, orderId);
-	await Promise.all(legIds.map((id) => seatLeg(env, id).release(o.code)));
+	await Promise.all([
+		...legIds.map((id) => seatLeg(env, id).release(o.code)),
+		// Huỷ link payOS để khách không trả tiền vào đơn đã huỷ nữa
+		o.payosLink && o.status !== "paid" && payosConfigured(env)
+			? cancelPayosLink(env, o.payosLink.linkId, "Don da huy")
+			: Promise.resolve(false),
+	]);
+}
+
+export type SettleResult = "paid" | "already_paid" | "no_seat" | "partial" | "closed" | "none";
+
+/**
+ * Đơn quá hạn giữ chỗ thì ghế đã nhả và có thể đã bán cho người khác.
+ * Giữ lại ghế ở mọi chặng trước khi nhận tiền về muộn; chặng nào thiếu chỗ thì trả hết và báo false.
+ */
+async function reclaimSeats(db: Db, env: Env, o: { id: number; code: string; passengerCount: number }): Promise<boolean> {
+	const legs = await db
+		.select({ id: tripLegs.id, capacity: tripLegs.capacity })
+		.from(orderLegs)
+		.innerJoin(tripLegs, eq(tripLegs.id, orderLegs.tripLegId))
+		.where(eq(orderLegs.orderId, o.id));
+	const held: number[] = [];
+	const until = Date.now() + 10 * 60_000; // tạm giữ; markOrderPaid chốt vĩnh viễn ngay sau đó
+	for (const l of legs) {
+		const r = await seatLeg(env, l.id).reserve(o.code, o.passengerCount, l.capacity, until);
+		if (!r.ok) {
+			await Promise.all(held.map((id) => seatLeg(env, id).release(o.code)));
+			return false;
+		}
+		held.push(l.id);
+	}
+	return true;
+}
+
+/**
+ * Chốt đơn theo tổng tiền đã nhận (mọi nguồn: webhook payOS, SePay, đối chiếu).
+ * Gọi lại nhiều lần không sao: đơn đã trả thì thôi. Mọi khoản tiền về đều đi qua đây.
+ *   - đủ tiền, còn hạn giữ chỗ hoặc còn ghế → đã thanh toán
+ *   - đủ tiền nhưng về muộn và hết ghế → giữ nguyên, hiện ở trang "Cần xử lý tiền"
+ *   - thiếu tiền → giữ nguyên, hiện ở trang "Cần xử lý tiền"
+ */
+export async function settleOrder(db: Db, env: Env, orderId: number, paidAt?: Date): Promise<SettleResult> {
+	const [o] = await db.select().from(orders).where(eq(orders.id, orderId));
+	if (!o) return "none";
+	if (o.status === "paid") return "already_paid";
+	if (o.status !== "pending" && o.status !== "expired") return "closed";
+	const [{ received }] = await db
+		.select({ received: sql<number>`coalesce(sum(${payments.amount}), 0)::int` })
+		.from(payments)
+		.where(eq(payments.orderId, orderId));
+	if (received <= 0) return "none";
+	if (received < o.totalAmount) return "partial";
+	if (o.holdExpiresAt.getTime() <= Date.now() && !(await reclaimSeats(db, env, o))) {
+		console.warn(`Tiền về muộn nhưng hết ghế: đơn ${o.code}`);
+		return "no_seat";
+	}
+	return (await markOrderPaid(db, env, orderId, { paidAt })) ? "paid" : "closed";
+}
+
+/** Đơn còn đáng hỏi payOS: đang chờ, hoặc mới hết hạn trong 2 giờ (tiền có thể về muộn). */
+function needsReconcile(o: { status: string; holdExpiresAt: Date; createdAt: Date }) {
+	const now = Date.now();
+	if (now - o.createdAt.getTime() < 20_000) return false;
+	if (o.status === "pending") return true;
+	return o.status === "expired" && now - o.holdExpiresAt.getTime() < 2 * 3600_000;
+}
+
+const lastReconcile = new Map<number, number>();
+function throttle(orderId: number, gapMs = 15_000) {
+	const now = Date.now();
+	if (now - (lastReconcile.get(orderId) ?? 0) < gapMs) return false;
+	if (lastReconcile.size > 5000) lastReconcile.clear();
+	lastReconcile.set(orderId, now);
+	return true;
+}
+
+/**
+ * Hỏi payOS các giao dịch đã vào link của đơn, ghi lại (trùng mã giao dịch với webhook thì bỏ qua) rồi chốt đơn.
+ * Lưới an toàn khi webhook không tới, hoặc tới mà xử lý dở.
+ */
+export async function reconcilePayos(
+	db: Db,
+	env: Env,
+	o: { id: number; payosLink: { linkId: string } | null },
+): Promise<SettleResult | null> {
+	if (!o.payosLink || !payosConfigured(env)) return null;
+	const st = await getPayosStatus(env, o.payosLink.linkId);
+	if (!st || !st.transactions.length) return null;
+	let paidAt: Date | undefined;
+	for (const t of st.transactions) {
+		paidAt = payosTime(t.transactionDateTime);
+		await recordPayment(db, {
+			orderId: o.id,
+			provider: "payos",
+			amount: Math.round(t.amount),
+			bankTxnId: t.reference,
+			content: t.description,
+			paidAt,
+			raw: { source: "reconcile", ...t },
+		});
+	}
+	return settleOrder(db, env, o.id, paidAt);
+}
+
+/**
+ * Cron: đối chiếu với payOS các đơn có link mà chưa xác nhận.
+ * Mỗi phút: đơn sắp hết hoặc vừa hết giờ giữ chỗ (chạy trước khi chuyển sang "Hết hạn").
+ * wide (10 phút một lần): mọi đơn đang chờ và đơn hết hạn trong 2 giờ qua.
+ */
+export async function reconcilePendingPayments(db: Db, env: Env, wide: boolean): Promise<number> {
+	if (!payosConfigured(env)) return 0;
+	const settled = sql`${orders.createdAt} < now() - interval '1 minute'`;
+	const where = wide
+		? and(
+				isNotNull(orders.payosLink),
+				settled,
+				or(
+					eq(orders.status, "pending"),
+					and(eq(orders.status, "expired"), gt(orders.holdExpiresAt, sql`now() - interval '2 hours'`)),
+				),
+			)
+		: and(
+				isNotNull(orders.payosLink),
+				settled,
+				eq(orders.status, "pending"),
+				lt(orders.holdExpiresAt, sql`now() + interval '2 minutes'`),
+			);
+	const rows = await db
+		.select({ id: orders.id, payosLink: orders.payosLink })
+		.from(orders)
+		.where(where)
+		.orderBy(asc(orders.holdExpiresAt))
+		.limit(40);
+	let paid = 0;
+	for (const r of rows) if ((await reconcilePayos(db, env, r)) === "paid") paid++;
+	return paid;
 }
 
 /** Cron: chuyển đơn quá hạn giữ chỗ sang "Hết hạn". Ghế đã tự nhả trong SeatLeg. */

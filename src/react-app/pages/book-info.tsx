@@ -14,7 +14,15 @@ import { Card, Skeleton, Spinner } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/input";
 import { useApi } from "@/hooks/use-api";
 import { api, errorMessage, RequestError } from "@/lib/api";
-import { clearDraft, loadDraft, rememberOrderPhone, saveDraft, type BookingDraft } from "@/lib/booking";
+import {
+	clearDraft,
+	clearOrderClientKey,
+	loadDraft,
+	orderClientKey,
+	rememberOrderPhone,
+	saveDraft,
+	type BookingDraft,
+} from "@/lib/booking";
 import { getReferral } from "@/lib/referral";
 import { selectedLegs, SummaryList } from "./book";
 
@@ -93,7 +101,7 @@ export default function BookInfoPage() {
 		setTouched({ name: true, phone: true, email: true });
 		if (Object.values(errors).some(Boolean)) return toast.error("Kiểm tra lại thông tin người đặt");
 		setSubmitting(true);
-		const body: CreateOrderRequest = {
+		const base: CreateOrderRequest = {
 			concertCode: c!.code,
 			passengerCount: draft.passengerCount,
 			legs: legs.map((s) => ({ tripLegId: s.leg.id, pickupPointId: s.point!.id })),
@@ -109,10 +117,13 @@ export default function BookInfoPage() {
 			voucherCode: draft.voucher?.code,
 			refCode: getReferral(),
 		};
+		// Có mã chống trùng nên được tự thử lại khi mạng chập chờn mà không sợ tạo hai đơn
+		const body: CreateOrderRequest = { ...base, clientKey: orderClientKey(base) };
 		try {
-			const order = await api<OrderView>("/orders", { body });
+			const order = await api<OrderView>("/orders", { body, retry: true });
 			rememberOrderPhone(order.code, order.customerPhone);
 			clearDraft(c!.code);
+			clearOrderClientKey();
 			navigate(`/thanh-toan/${order.code}`, { replace: true });
 		} catch (err) {
 			toast.error(errorMessage(err));

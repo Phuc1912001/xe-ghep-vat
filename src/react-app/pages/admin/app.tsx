@@ -17,6 +17,8 @@ const Customers = lazy(() => import("./customers"));
 const Referral = lazy(() => import("./referral"));
 const Vouchers = lazy(() => import("./vouchers"));
 const SettingsPage = lazy(() => import("./settings"));
+const MoneyIssues = lazy(() => import("./money"));
+const AdminGuide = lazy(() => import("./guide"));
 
 function LoginPage({ onLogin }: { onLogin: (me: Me) => void }) {
 	const [email, setEmail] = useState("");
@@ -70,6 +72,8 @@ const PAGES: Record<string, React.ComponentType> = {
 	"/admin/concert": Concerts,
 	"/admin/don-hang": Orders,
 	"/admin/xep-xe": Vehicles,
+	"/admin/xu-ly-tien": MoneyIssues,
+	"/admin/huong-dan": AdminGuide,
 	"/admin/diem-danh": Live,
 	"/admin/khach-hang": Customers,
 	"/admin/gioi-thieu": Referral,

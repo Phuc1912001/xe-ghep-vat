@@ -7,7 +7,8 @@ import { clearStaffSession, issueStaffSession, requireStaff } from "../../lib/au
 import { csvResponse } from "../../lib/csv";
 import { HttpError, notFound } from "../../lib/errors";
 import { bookedByLeg, writeAudit } from "../../lib/orders";
-import { verifyPassword } from "../../lib/password";
+import { hashPassword, verifyPassword } from "../../lib/password";
+import { clientIp, countingFailures, failureLimit } from "../../lib/ratelimit";
 import type { AppEnv } from "../../types";
 import { parse } from "../public";
 
@@ -148,18 +149,38 @@ async function loadAdminConcerts(db: Db, id?: number): Promise<AdminConcert[]> {
 	});
 }
 
+let dummy: Promise<string> | undefined;
+const dummyHash = () => (dummy ??= hashPassword(crypto.randomUUID()));
+
 export const coreRoutes = new Hono<AppEnv>()
 	// ---------- Đăng nhập ----------
 	.post("/login", async (c) => {
-		const body = parse(z.object({ email: z.string().trim().min(3), password: z.string().min(1) }), await c.req.json());
+		const body = parse(
+			z.object({ email: z.string().trim().min(3).max(200), password: z.string().min(1).max(200) }),
+			await c.req.json(),
+		);
+		const email = body.email.toLowerCase();
 		const db = c.get("db");
-		const [s] = await db
-			.select()
-			.from(staff)
-			.where(and(eq(staff.email, body.email.toLowerCase()), eq(staff.active, true), ne(staff.role, "driver")));
-		if (!s?.passwordHash || !(await verifyPassword(body.password, s.passwordHash)))
-			throw new HttpError(401, "Email hoặc mật khẩu không đúng");
-		await issueStaffSession(c, { id: s.id, role: s.role as "admin" | "sale", name: s.name });
+		// Chống dò mật khẩu: 10 lần sai / 15 phút cho mỗi IP và cho mỗi tài khoản
+		const wait = "Nhập sai quá nhiều lần, vui lòng thử lại sau 15 phút";
+		const byIp = failureLimit(c.env, `ip:${clientIp(c)}`, "login", 10, 15 * 60_000, wait);
+		const byEmail = failureLimit(c.env, `login:${email}`, "login", 10, 15 * 60_000, wait);
+		await byIp.guard();
+		const s = await countingFailures(byEmail, async () => {
+			const [row] = await db
+				.select()
+				.from(staff)
+				.where(and(eq(staff.email, email), eq(staff.active, true), ne(staff.role, "driver")));
+			// Tài khoản không tồn tại vẫn băm thử để thời gian trả lời như nhau (không lộ email nào có thật)
+			const ok = await verifyPassword(body.password, row?.passwordHash ?? (await dummyHash()));
+			if (!row?.passwordHash || !ok) {
+				await byIp.fail();
+				console.warn(`Đăng nhập sai: ${email} từ ${clientIp(c)}`);
+				throw new HttpError(401, "Email hoặc mật khẩu không đúng");
+			}
+			return row;
+		});
+		await issueStaffSession(c, { id: s.id, role: s.role as "admin" | "sale", name: s.name, sv: s.sessionVersion });
 		const me: Me = { id: s.id, name: s.name, email: s.email!, role: s.role, referralCode: s.referralCode };
 		return c.json(me);
 	})

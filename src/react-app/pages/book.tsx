@@ -5,8 +5,9 @@ import { toast } from "sonner";
 import { Drawer } from "vaul";
 import { formatDateRange, formatTime, formatVnd, formatWeekdayDate } from "@shared/format";
 import { calcSubtotal, MAX_PASSENGERS, PRICE_PER_LEG } from "@shared/pricing";
+import { concertTitle } from "@shared/seo";
 import { DIRECTION_LABEL, SHIFT_LABEL, type ConcertDetail, type Direction, type PickupPointDto, type TripLegDto } from "@shared/types";
-import { ConcertImage } from "@/components/concert-card";
+import { ConcertImage } from "@/components/concert-image";
 import { NearestPickupDialog } from "@/components/nearest-pickup";
 import { NumberTicker } from "@/components/number-ticker";
 import { Stepper } from "@/components/stepper";
@@ -14,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Card, EmptyState, Skeleton } from "@/components/ui/card";
 import { Select, type SelectOption } from "@/components/ui/select";
 import { useApi } from "@/hooks/use-api";
+import { usePageTitle } from "@/hooks/use-page-title";
 import { choiceKey, loadDraft, saveDraft, type BookingDraft } from "@/lib/booking";
 import { cn, haptic } from "@/lib/utils";
 
@@ -184,6 +186,7 @@ export default function BookPage() {
 	const { code = "" } = useParams();
 	const navigate = useNavigate();
 	const concert = useApi<ConcertDetail>(`/concerts/${code}`);
+	usePageTitle(concert.data ? concertTitle(concert.data) : undefined);
 	const points = useApi<PickupPointDto[]>("/pickup-points");
 	const [draft, setDraft] = useState<BookingDraft>(() => loadDraft(code));
 	const [showErrors, setShowErrors] = useState(false);

@@ -14,6 +14,7 @@ import { issueDriverSession, requireDriver } from "../lib/auth";
 import { vehicleLive } from "../lib/durable";
 import { HttpError, notFound } from "../lib/errors";
 import { verifyPassword } from "../lib/password";
+import { clientIp, failureLimit } from "../lib/ratelimit";
 import type { AppEnv } from "../types";
 import { parse } from "./public";
 
@@ -146,10 +147,17 @@ export const driverRoutes = new Hono<AppEnv>()
 		const body = parse(z.object({ code: z.string().min(2).max(10), pin: z.string().min(4).max(8) }), await c.req.json());
 		const r = await findRun(db, eq(vehicleRuns.checkInCode, body.code.toUpperCase()));
 		if (!r) throw notFound("xe");
-		if (!(await vehicleLive(c.env, r.run.id).allow("pin", 10, 15 * 60_000)))
-			throw new HttpError(429, "Nhập sai quá nhiều lần, thử lại sau 15 phút");
-		if (!(await verifyPassword(body.pin, r.run.staffPinHash))) throw new HttpError(401, "Mã PIN không đúng");
-		await issueDriverSession(c, r.run.id);
+		// Chống dò PIN: 10 lần sai / 15 phút mỗi IP, và 30 lần sai / 15 phút cho mỗi xe
+		const wait = "Nhập sai quá nhiều lần, thử lại sau 15 phút";
+		const byIp = failureLimit(c.env, `ip:${clientIp(c)}`, "pin", 10, 15 * 60_000, wait);
+		const byRun = failureLimit(c.env, `run-pin:${r.run.id}`, "pin", 30, 15 * 60_000, wait);
+		await byIp.guard();
+		await byRun.guard();
+		if (!(await verifyPassword(body.pin, r.run.staffPinHash))) {
+			await Promise.all([byIp.fail(), byRun.fail()]);
+			throw new HttpError(401, "Mã PIN không đúng");
+		}
+		await issueDriverSession(c, r.run.id, r.run.staffPinHash);
 		return c.json({ ok: true });
 	})
 

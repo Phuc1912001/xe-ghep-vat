@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { formatTime } from "@shared/format";
 import type { AdminConcert, AssignmentCard, VehicleBoard, VehicleInput, VehicleRunCard } from "@shared/types";
 import { Button } from "@/components/ui/button";
+import { askConfirm } from "@/components/ui/confirm";
 import { EmptyState, Skeleton, Spinner } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/input";
@@ -157,7 +158,7 @@ export default function Vehicles() {
 	}
 
 	async function resetPin(run: VehicleRunCard) {
-		if (!confirm(`Tạo PIN mới cho xe ${run.plate}? PIN cũ sẽ hết hiệu lực.`)) return;
+		if (!(await askConfirm({ title: `Tạo PIN mới cho xe ${run.plate}?`, message: "PIN cũ hết hiệu lực ngay, phụ xe phải đăng nhập lại bằng PIN mới.", confirmLabel: "Tạo PIN mới" }))) return;
 		try {
 			const r = await api<{ pin: string }>(`/admin/vehicles/runs/${run.runId}/pin`, { body: {} });
 			setPinInfo({ plate: run.plate, code: run.code, pin: r.pin });
@@ -167,7 +168,7 @@ export default function Vehicles() {
 	}
 
 	async function removeRun(run: VehicleRunCard) {
-		if (!confirm(`Xoá xe ${run.plate} khỏi chặng này?`)) return;
+		if (!(await askConfirm({ title: `Xoá xe ${run.plate} khỏi chặng này?`, message: "Mã điểm danh và PIN của xe này sẽ không dùng được nữa.", confirmLabel: "Xoá xe", danger: true }))) return;
 		try {
 			await api(`/admin/vehicles/runs/${run.runId}`, { method: "DELETE" });
 			board.reload();

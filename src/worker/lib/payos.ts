@@ -6,6 +6,7 @@
  */
 
 const API = "https://api-merchant.payos.vn";
+const headers = (env: Env) => ({ "Content-Type": "application/json", "x-client-id": env.PAYOS_CLIENT_ID, "x-api-key": env.PAYOS_API_KEY });
 
 import type { PayosLink } from "../db/schema";
 
@@ -67,15 +68,32 @@ function safeEqual(a: string, b: string) {
  */
 export async function createPayosLink(
 	env: Env,
-	p: { orderCode: number; amount: number; description: string; returnUrl: string; cancelUrl: string; buyerName?: string; buyerPhone?: string },
+	p: {
+		orderCode: number;
+		amount: number;
+		description: string;
+		returnUrl: string;
+		cancelUrl: string;
+		buyerName?: string;
+		buyerPhone?: string;
+		/** Hết hạn giữ chỗ: sau giờ này payOS không nhận tiền vào link nữa. */
+		expiresAt?: Date;
+	},
 ): Promise<PayosLink | null> {
 	const signed = { amount: p.amount, cancelUrl: p.cancelUrl, description: p.description, orderCode: p.orderCode, returnUrl: p.returnUrl };
 	const signature = await hmacHex(env.PAYOS_CHECKSUM_KEY, signString(signed));
 	try {
 		const res = await fetch(`${API}/v2/payment-requests`, {
 			method: "POST",
-			headers: { "Content-Type": "application/json", "x-client-id": env.PAYOS_CLIENT_ID, "x-api-key": env.PAYOS_API_KEY },
-			body: JSON.stringify({ ...signed, buyerName: p.buyerName, buyerPhone: p.buyerPhone, signature }),
+			headers: headers(env),
+			body: JSON.stringify({
+				...signed,
+				buyerName: p.buyerName,
+				buyerPhone: p.buyerPhone,
+				// Giây Unix; không nằm trong chữ ký
+				expiredAt: p.expiresAt ? Math.floor(p.expiresAt.getTime() / 1000) : undefined,
+				signature,
+			}),
 		});
 		const json = (await res.json()) as { code: string; desc: string; data: Record<string, unknown> | null };
 		if (json.code !== "00" || !json.data) {
@@ -95,6 +113,71 @@ export async function createPayosLink(
 		console.error("payOS tạo link lỗi", e);
 		return null;
 	}
+}
+
+export interface PayosTransaction {
+	reference: string; // mã giao dịch ngân hàng, trùng với "reference" trong webhook
+	amount: number;
+	description: string;
+	transactionDateTime: string; // ISO, ví dụ 2026-12-16T11:10:42+07:00
+}
+
+export interface PayosStatus {
+	status: string; // PENDING, PAID, CANCELLED, EXPIRED…
+	amountPaid: number;
+	transactions: PayosTransaction[];
+}
+
+/** Hỏi payOS trạng thái một link: dùng để đối chiếu khi webhook không tới. null = không hỏi được. */
+export async function getPayosStatus(env: Env, linkId: string): Promise<PayosStatus | null> {
+	try {
+		const res = await fetch(`${API}/v2/payment-requests/${encodeURIComponent(linkId)}`, { headers: headers(env) });
+		const json = (await res.json()) as { code: string; desc: string; data: Record<string, unknown> | null };
+		if (json.code !== "00" || !json.data) {
+			console.error("payOS hỏi trạng thái lỗi", json.code, json.desc);
+			return null;
+		}
+		const d = json.data;
+		const txs = Array.isArray(d.transactions) ? (d.transactions as Record<string, unknown>[]) : [];
+		return {
+			status: String(d.status ?? ""),
+			amountPaid: Number(d.amountPaid ?? 0),
+			transactions: txs
+				.filter((t) => t && t.reference)
+				.map((t) => ({
+					reference: String(t.reference),
+					amount: Number(t.amount ?? 0),
+					description: String(t.description ?? ""),
+					transactionDateTime: String(t.transactionDateTime ?? ""),
+				})),
+		};
+	} catch (e) {
+		console.error("payOS hỏi trạng thái lỗi", e);
+		return null;
+	}
+}
+
+/** Huỷ link để khách không trả tiền vào đơn đã huỷ nữa. Link đã trả hoặc đã huỷ thì payOS từ chối: bỏ qua. */
+export async function cancelPayosLink(env: Env, linkId: string, reason: string): Promise<boolean> {
+	try {
+		const res = await fetch(`${API}/v2/payment-requests/${encodeURIComponent(linkId)}/cancel`, {
+			method: "POST",
+			headers: headers(env),
+			body: JSON.stringify({ cancellationReason: reason }),
+		});
+		const json = (await res.json()) as { code: string; desc: string };
+		return json.code === "00";
+	} catch (e) {
+		console.error("payOS huỷ link lỗi", e);
+		return false;
+	}
+}
+
+/** Giờ giao dịch payOS: webhook gửi "2026-12-15 14:02:37" (giờ Việt Nam), API gửi ISO có múi giờ. */
+export function payosTime(s: string | undefined): Date {
+	if (!s) return new Date();
+	const d = s.includes("T") ? new Date(s) : new Date(`${s.replace(" ", "T")}+07:00`);
+	return Number.isNaN(d.getTime()) ? new Date() : d;
 }
 
 /** Kiểm tra chữ ký webhook; trả về data nếu hợp lệ. */

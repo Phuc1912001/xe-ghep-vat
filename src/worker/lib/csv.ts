@@ -1,6 +1,8 @@
 /** Tạo file CSV mở được bằng Excel: có BOM để đọc đúng tiếng Việt, xuống dòng CRLF. */
 export function csvCell(v: unknown): string {
-	const s = v === null || v === undefined ? "" : String(v);
+	let s = v === null || v === undefined ? "" : String(v);
+	// Chống chèn công thức: tên khách kiểu "=HYPERLINK(...)" sẽ thành chữ thường khi mở bằng Excel
+	if (typeof v === "string" && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
 	return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 

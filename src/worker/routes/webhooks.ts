@@ -5,25 +5,26 @@
  */
 import { Hono } from "hono";
 import { eq } from "drizzle-orm";
+import { z } from "zod";
 import { schema } from "../db";
-import { markOrderPaid, recordPayment } from "../lib/orders";
-import { payosConfigured, verifyPayosWebhook } from "../lib/payos";
+import { recordPayment, settleOrder } from "../lib/orders";
+import { payosConfigured, payosTime, verifyPayosWebhook } from "../lib/payos";
 import type { AppEnv } from "../types";
 
 const { orders } = schema;
 
-interface SepayPayload {
-	id: number;
-	gateway: string;
-	transactionDate: string; // "2026-12-15 14:02:37" giờ Việt Nam
-	accountNumber: string;
-	code: string | null;
-	content: string;
-	transferType: "in" | "out";
-	transferAmount: number;
-	referenceCode: string;
-	description: string;
-}
+const sepaySchema = z.object({
+	id: z.union([z.number(), z.string()]),
+	gateway: z.string().nullish(),
+	transactionDate: z.string().max(40), // "2026-12-15 14:02:37" giờ Việt Nam
+	accountNumber: z.string().nullish(),
+	code: z.string().max(100).nullish(),
+	content: z.string().max(1000).nullish(),
+	transferType: z.string(),
+	transferAmount: z.number().nonnegative().max(1_000_000_000),
+	referenceCode: z.string().nullish(),
+	description: z.string().max(1000).nullish(),
+});
 
 function safeEqual(a: string, b: string) {
 	if (a.length !== b.length) return false;
@@ -33,11 +34,6 @@ function safeEqual(a: string, b: string) {
 }
 
 /** Giờ Việt Nam "2026-12-15 14:02:37" → Date; sai định dạng thì lấy giờ hiện tại. */
-function vnTime(s: string | undefined) {
-	const d = new Date(`${(s ?? "").replace(" ", "T")}+07:00`);
-	return Number.isNaN(d.getTime()) ? new Date() : d;
-}
-
 export const webhookRoutes = new Hono<AppEnv>()
 	/**
 	 * Webhook payOS: khách trả tiền qua link payOS thì payOS gọi vào đây.
@@ -58,8 +54,8 @@ export const webhookRoutes = new Hono<AppEnv>()
 		// Chỉ nhận khi đúng link đã tạo cho đơn này (yêu cầu thử của payOS hay link lạ sẽ không khớp)
 		if (!order || order.payosLink?.linkId !== data.paymentLinkId) return c.json({ success: true });
 
-		const paidAt = vnTime(data.transactionDateTime);
-		const paymentId = await recordPayment(db, {
+		const paidAt = payosTime(data.transactionDateTime);
+		await recordPayment(db, {
 			orderId: order.id,
 			provider: "payos",
 			amount: Math.round(data.amount),
@@ -68,7 +64,8 @@ export const webhookRoutes = new Hono<AppEnv>()
 			paidAt,
 			raw: data,
 		});
-		if (paymentId && data.amount >= order.totalAmount) await markOrderPaid(db, c.env, order.id, { paidAt });
+		// Chốt theo tổng tiền đã nhận. Webhook gửi lại (khoản tiền đã ghi) vẫn chốt lại: phòng lần trước ghi xong mà chưa kịp đổi trạng thái
+		await settleOrder(db, c.env, order.id, paidAt);
 		return c.json({ success: true });
 	})
 	.post("/sepay", async (c) => {
@@ -77,7 +74,9 @@ export const webhookRoutes = new Hono<AppEnv>()
 	const auth = c.req.header("Authorization") ?? "";
 	if (!safeEqual(auth, `Apikey ${key}`)) return c.json({ success: false }, 401);
 
-	const p = (await c.req.json()) as SepayPayload;
+	const parsed = sepaySchema.safeParse(await c.req.json().catch(() => null));
+	if (!parsed.success) return c.json({ success: false, error: "Dữ liệu không hợp lệ" }, 400);
+	const p = parsed.data;
 	if (p.transferType !== "in") return c.json({ success: true });
 
 	const db = c.get("db");
@@ -86,18 +85,16 @@ export const webhookRoutes = new Hono<AppEnv>()
 	const [order] = match ? await db.select().from(orders).where(eq(orders.paymentCode, match[0])) : [];
 
 	const paidAt = new Date(`${p.transactionDate.replace(" ", "T")}+07:00`);
-	const paymentId = await recordPayment(db, {
+	await recordPayment(db, {
 		orderId: order?.id ?? null,
 		provider: "sepay",
 		amount: Math.round(p.transferAmount),
 		bankTxnId: String(p.id),
-		content: p.content,
+		content: p.content ?? "",
 		paidAt: Number.isNaN(paidAt.getTime()) ? new Date() : paidAt,
 		raw: p,
 	});
-	// Giao dịch trùng (SePay gửi lại) hoặc không khớp đơn, hoặc chuyển thiếu: chỉ ghi lại để admin xử lý
-	if (paymentId && order && p.transferAmount >= order.totalAmount) {
-		await markOrderPaid(db, c.env, order.id, { paidAt });
-	}
+	// Không khớp đơn: chỉ ghi lại, hiện ở trang "Cần xử lý tiền". Thiếu tiền: settleOrder giữ nguyên đơn
+	if (order) await settleOrder(db, c.env, order.id, Number.isNaN(paidAt.getTime()) ? undefined : paidAt);
 	return c.json({ success: true });
 });

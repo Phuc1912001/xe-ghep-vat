@@ -86,6 +86,8 @@ export interface CreateOrderRequest {
 	customer: { name: string; phone: string; email: string; zalo?: string; facebook?: string };
 	voucherCode?: string;
 	refCode?: string;
+	/** Mã chống trùng do trình duyệt sinh: gửi lại cùng mã (mạng rớt, bấm lại) thì nhận về đúng đơn cũ. */
+	clientKey?: string;
 }
 
 export interface VoucherCheckResponse {
@@ -100,6 +102,8 @@ export interface PaymentInfo {
 	accountName: string;
 	content: string; // nội dung chuyển khoản phải ghi đúng
 	qrUrl: string | null; // null khi chưa cấu hình tài khoản nhận tiền
+	/** Đang chờ payOS cấp mã QR (lần tạo trước lỗi hoặc chậm): trang tự thử lại. */
+	preparing: boolean;
 }
 
 export interface OrderLegView {
@@ -414,4 +418,41 @@ export interface ReferralData {
 	concerts: { code: string; name: string }[];
 	teamThisMonth: { ownerName: string; revenue: number }[];
 	myCustomers: { name: string; phone: string; zalo: string | null; lastOrderAt: string | null }[];
+}
+
+/** Trang "Cần xử lý tiền": khoản tiền về mà hệ thống không tự chốt được đơn. */
+export type MoneyIssueKind = "unmatched" | "late_no_seat" | "underpaid" | "overpaid" | "paid_closed";
+
+export const MONEY_ISSUE_LABEL: Record<MoneyIssueKind, string> = {
+	unmatched: "Chưa khớp đơn",
+	late_no_seat: "Tiền về muộn, hết chỗ",
+	underpaid: "Chuyển thiếu",
+	overpaid: "Chuyển dư",
+	paid_closed: "Tiền về đơn đã huỷ",
+};
+
+export interface MoneyIssuePayment {
+	id: number;
+	provider: string;
+	amount: number;
+	bankTxnId: string;
+	content: string | null;
+	paidAt: string;
+}
+
+export interface MoneyIssue {
+	kind: MoneyIssueKind;
+	/** null khi kind = unmatched */
+	order: {
+		id: number;
+		code: string;
+		status: OrderStatus;
+		totalAmount: number;
+		received: number;
+		customerName: string;
+		customerPhone: string;
+		concertName: string;
+		holdExpiresAt: string;
+	} | null;
+	payments: MoneyIssuePayment[];
 }

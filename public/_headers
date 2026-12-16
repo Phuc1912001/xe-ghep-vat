@@ -1,3 +1,25 @@
+# Khối "/*" phải khớp với HTML_HEADERS trong src/worker/routes/seo.ts (trang HTML đi qua Worker không nhận header ở file này).
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://maps.googleapis.com https://*.gstatic.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://maps.googleapis.com https://*.googleapis.com https://*.gstatic.com https://nominatim.openstreetmap.org https://cloudflareinsights.com; frame-src https://*.google.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(self), camera=(), microphone=(), payment=(), usb=(), interest-cohort=()
+  Cross-Origin-Opener-Policy: same-origin
+# Trang riêng tư (không đi qua Worker để đỡ lượt gói miễn phí): không cho máy tìm kiếm lưu
+/admin
+  X-Robots-Tag: noindex, nofollow
+/admin/*
+  X-Robots-Tag: noindex, nofollow
+/phu-xe/*
+  X-Robots-Tag: noindex, nofollow
+/dd/*
+  X-Robots-Tag: noindex, nofollow
+/thanh-toan/*
+  X-Robots-Tag: noindex, nofollow
+/book/*/thong-tin
+  X-Robots-Tag: noindex, nofollow
 /sw.js
   Cache-Control: no-cache
 /assets/*

@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { ArrowLeftRight, Bus, ChevronDown, Map as MapIcon, MapPin, QrCode, Smartphone, UserCheck } from "lucide-react";
 import { formatDuration, formatNumber, formatVnd } from "@shared/format";
 import { PRICE_PER_LEG } from "@shared/pricing";
+import { TITLES } from "@shared/seo";
 import type { ConcertSummary, PickupPointDto } from "@shared/types";
 import { ConcertCard } from "@/components/concert-card";
 import { CountUp, RevealHeading, RollText, ScrollHighlight, Stagger } from "@/components/home-motion";
@@ -10,6 +11,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { EmptyState, Skeleton } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { useApi } from "@/hooks/use-api";
+import { usePageTitle } from "@/hooks/use-page-title";
 import { useHeroAnimation, useHeroCard } from "@/hooks/use-home-animations";
 import { useNow } from "@/hooks/use-now";
 import { cn } from "@/lib/utils";
@@ -191,6 +193,7 @@ function PickupSection({ points }: { points: PickupPointDto[] | null }) {
 }
 
 export default function HomePage() {
+	usePageTitle(TITLES.home);
 	const concerts = useApi<ConcertSummary[]>("/concerts");
 	const points = useApi<PickupPointDto[]>("/pickup-points");
 	const list = concerts.data ?? [];
@@ -251,12 +254,15 @@ export default function HomePage() {
 						})}
 					</div>
 				</div>
-				{next && (
+				{next ? (
 					<div ref={cardOuter}>
 						<div ref={cardInner}>
 							<NextConcertCountdown concert={next} />
 						</div>
 					</div>
+				) : (
+					// Giữ chỗ đúng chiều cao thẻ đếm ngược (148px) trong lúc tải, để nội dung bên dưới không bị đẩy xuống
+					concerts.loading && <Skeleton className="h-37 w-full" />
 				)}
 			</section>
 
@@ -272,7 +278,8 @@ export default function HomePage() {
 						))}
 					</div>
 				) : (
-					<Skeleton className="h-24 w-full md:h-28" />
+					// Cùng chiều cao với lưới số liệu thật: 2 hàng trên điện thoại, 1 hàng từ máy tính bảng
+					<Skeleton className="h-51 w-full md:h-26" />
 				)}
 				<ScrollHighlight className="max-w-3xl text-headline-md text-pretty md:text-headline-lg">
 					{`Khó nhất khi đi concert thường là lúc tan show: đường đông, khó gọi xe, về nhà muộn. Xe Ghép VAT gom các bạn cùng khu vực lên một chuyến, đón ở điểm cố định gần nhà, chờ hết show rồi chở về, giá cố định ${formatVnd(PRICE_PER_LEG)} một chiều.`}
@@ -329,6 +336,9 @@ export default function HomePage() {
 						);
 					})}
 				</Stagger>
+				<Link to="/huong-dan" className="self-start text-label-lg text-primary hover:underline">
+					Xem hướng dẫn chi tiết từng bước, có ảnh minh hoạ →
+				</Link>
 			</section>
 
 			{/* FAQ */}

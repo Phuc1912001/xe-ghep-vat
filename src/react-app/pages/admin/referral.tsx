@@ -48,8 +48,8 @@ export default function Referral() {
 			) : !ref ? (
 				<EmptyState title="Bạn chưa có mã giới thiệu">Nhờ quản trị viên đặt mã giới thiệu cho tài khoản của bạn trong mục Cài đặt.</EmptyState>
 			) : (
-				<div className="grid gap-6 lg:grid-cols-[1fr_360px]">
-					<div className="flex flex-col gap-6">
+				<div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+					<div className="flex min-w-0 flex-col gap-6">
 						<section className="flex flex-col gap-4 rounded-lg border border-border bg-background p-5 sm:flex-row sm:items-center">
 							<QRCodeCanvas id="ref-qr" value={mainLink} size={160} marginSize={2} className="mx-auto shrink-0 rounded-md" />
 							<div className="flex min-w-0 flex-1 flex-col gap-3">

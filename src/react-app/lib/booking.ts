@@ -98,3 +98,37 @@ export function saveTicket(order: OrderView, phone: string) {
 		// hết dung lượng hoặc chế độ ẩn danh: bỏ qua
 	}
 }
+
+/**
+ * Mã chống trùng cho một lần đặt: cùng nội dung đơn thì dùng lại cùng mã (kể cả sau khi tải lại trang),
+ * nên mạng rớt rồi bấm "Đặt" lần nữa sẽ nhận lại đơn cũ thay vì tạo đơn thứ hai giữ thêm ghế.
+ * Đổi nội dung (số khách, chặng, SĐT…) thì sinh mã mới.
+ */
+export function orderClientKey(body: unknown): string {
+	const signature = JSON.stringify(body);
+	const storageKey = "xgv_order_key";
+	try {
+		const saved = JSON.parse(sessionStorage.getItem(storageKey) ?? "null") as { signature: string; key: string } | null;
+		if (saved?.signature === signature) return saved.key;
+	} catch {
+		// bỏ qua
+	}
+	const key =
+		typeof crypto !== "undefined" && "randomUUID" in crypto
+			? crypto.randomUUID()
+			: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+	try {
+		sessionStorage.setItem(storageKey, JSON.stringify({ signature, key }));
+	} catch {
+		// chế độ ẩn danh chặn lưu: vẫn dùng được trong lần bấm này
+	}
+	return key;
+}
+
+export function clearOrderClientKey() {
+	try {
+		sessionStorage.removeItem("xgv_order_key");
+	} catch {
+		// bỏ qua
+	}
+}

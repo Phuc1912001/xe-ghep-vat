@@ -1,9 +1,4 @@
-/* Font Be Vietnam Pro tự host (không gọi Google Fonts) */
-@import "@fontsource/be-vietnam-pro/400.css";
-@import "@fontsource/be-vietnam-pro/500.css";
-@import "@fontsource/be-vietnam-pro/600.css";
-@import "@fontsource/be-vietnam-pro/700.css";
-@import "@fontsource/be-vietnam-pro/800.css"; /* chữ logo */
+@import "./fonts.css";
 
 @import "tailwindcss";
 @import "tw-animate-css";
@@ -51,7 +46,7 @@
 	--color-ring: #fecdd3;
 
 	/* Chữ */
-	--font-sans: "Be Vietnam Pro", system-ui, sans-serif;
+	--font-sans: "Be Vietnam Pro", "Be Vietnam Pro Fallback", system-ui, sans-serif;
 
 	--text-display-lg: 48px;
 	--text-display-lg--line-height: 56px;
@@ -116,6 +111,15 @@
 
 	::placeholder {
 		color: var(--color-placeholder);
+	}
+}
+
+/* iPhone/iPad tự phóng to khi chạm vào ô nhập có chữ < 16px: ép 16px chỉ trên iOS */
+@supports (-webkit-touch-callout: none) {
+	input,
+	textarea,
+	select {
+		font-size: max(16px, 1em) !important;
 	}
 }
 

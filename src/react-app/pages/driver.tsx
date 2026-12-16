@@ -153,7 +153,7 @@ export default function DriverPage() {
 
 	useEffect(() => {
 		load();
-		const t = setInterval(() => document.visibilityState === "visible" && load(), 30_000);
+		const t = setInterval(() => document.visibilityState === "visible" && load(), 60_000);
 		return () => clearInterval(t);
 	}, [load]);
 

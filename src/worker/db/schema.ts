@@ -120,6 +120,8 @@ export const staff = pgTable("staff", {
 	passwordHash: text(),
 	phone: text(),
 	active: boolean().notNull().default(true),
+	// Tăng lên khi đổi mật khẩu, đổi vai trò hay khoá tài khoản: mọi phiên đăng nhập cũ hết hiệu lực
+	sessionVersion: integer().notNull().default(0),
 	createdAt: createdAt(),
 });
 
@@ -174,9 +176,12 @@ export const orders = pgTable(
 		ownerStaffId: integer().references(() => staff.id), // null = khách chung
 		ownerSource: ownerSourceEnum().notNull().default("none"),
 		paidAt: timestamp({ withTimezone: true }),
+		// Mã chống trùng trình duyệt gửi kèm khi đặt: mạng rớt rồi bấm lại thì trả về đúng đơn cũ
+		clientKey: text(),
 		createdAt: createdAt(),
 	},
 	(t) => [
+		uniqueIndex("orders_client_key_uniq").on(t.clientKey),
 		index("orders_customer_idx").on(t.customerId),
 		index("orders_concert_status_idx").on(t.concertId, t.status),
 		index("orders_owner_idx").on(t.ownerStaffId),
@@ -304,10 +309,15 @@ export const payments = pgTable(
 		transferContent: text(),
 		paidAt: timestamp({ withTimezone: true }).notNull(),
 		rawPayload: jsonb(),
+		// Admin đã xử lý khoản tiền bất thường (thiếu, dư, về đơn đã huỷ, chưa khớp đơn)
+		resolvedAt: timestamp({ withTimezone: true }),
+		resolvedByStaffId: integer().references(() => staff.id),
+		resolutionNote: text(),
 		createdAt: createdAt(),
 	},
 	(t) => [
 		index("payments_order_idx").on(t.orderId),
+		index("payments_unresolved_idx").on(t.orderId).where(sql`${t.resolvedAt} is null`),
 		// Chống ghi trùng khi webhook gửi lại
 		uniqueIndex("payments_unique_txn").on(t.provider, t.bankTxnId),
 	],

@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import { AlertCircle, Clock, Download, MessageCircle, Phone } from "lucide-react";
 import { toast } from "sonner";
 import { formatDateTime } from "@shared/format";
+import { TITLES } from "@shared/seo";
 import { CHANGE_KIND_LABEL, type ChangeKind, type ChangeRequestInput, type OrderView } from "@shared/types";
 import { useSiteConfig } from "@/components/site-layout";
 import { saveTicketImage, TicketCard } from "@/components/ticket-card";
@@ -12,6 +13,7 @@ import { Card, Spinner } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Input, Textarea } from "@/components/ui/input";
 import { useNow } from "@/hooks/use-now";
+import { usePageTitle } from "@/hooks/use-page-title";
 import { api, errorMessage, RequestError } from "@/lib/api";
 import { orderPhone, rememberOrderPhone, savedTickets, saveTicket, type SavedTicket } from "@/lib/booking";
 import { cn } from "@/lib/utils";
@@ -91,6 +93,7 @@ function ChangeRequestDialog({
 }
 
 export default function LookupPage() {
+	usePageTitle(TITLES.lookup);
 	const [params] = useSearchParams();
 	const initialCode = params.get("code")?.toUpperCase() ?? "";
 	const [code, setCode] = useState(initialCode);

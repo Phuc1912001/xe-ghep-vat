@@ -15,6 +15,7 @@ import {
 } from "@shared/types";
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { askConfirm, type ConfirmOptions } from "@/components/ui/confirm";
 import { Skeleton, Spinner } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -117,8 +118,8 @@ function OrderDetail({ id, onChanged }: { id: number; onChanged: () => void }) {
 			</div>
 		);
 
-	async function act(path: string, label: string, confirmText?: string, body: unknown = {}) {
-		if (confirmText && !confirm(confirmText)) return;
+	async function act(path: string, label: string, ask?: ConfirmOptions, body: unknown = {}) {
+		if (ask && !(await askConfirm(ask))) return;
 		setBusy(path);
 		try {
 			await api(`/admin/orders/${id}/${path}`, { body });
@@ -234,7 +235,7 @@ function OrderDetail({ id, onChanged }: { id: number; onChanged: () => void }) {
 						value={o.ownerStaffId ?? ""}
 						disabled={busy === "owner"}
 						aria-label="Người phụ trách"
-						onValueChange={(v) => act("owner", "Đã đổi người phụ trách", "Đổi người phụ trách đơn này?", { ownerStaffId: v ? Number(v) : null })}
+						onValueChange={(v) => act("owner", "Đã đổi người phụ trách", { title: "Đổi người phụ trách đơn này?", confirmLabel: "Đổi" }, { ownerStaffId: v ? Number(v) : null })}
 						options={[{ value: "", label: "Chung" }, ...owners.data.map((s) => ({ value: String(s.id), label: s.name }))]}
 					/>
 				)}
@@ -242,17 +243,17 @@ function OrderDetail({ id, onChanged }: { id: number; onChanged: () => void }) {
 			{me.role === "admin" && (
 				<section className="grid grid-cols-2 gap-2">
 					{(o.status === "pending" || o.status === "expired") && (
-						<Button className="col-span-2" disabled={Boolean(busy)} onClick={() => act("mark-paid", "Đã xác nhận thanh toán", `Xác nhận đã nhận ${formatVnd(o.totalAmount)} cho đơn ${o.code}?`)}>
+						<Button className="col-span-2" disabled={Boolean(busy)} onClick={() => act("mark-paid", "Đã xác nhận thanh toán", { title: `Xác nhận đã nhận ${formatVnd(o.totalAmount)}?`, message: `Đơn ${o.code} sẽ chuyển sang đã thanh toán và giữ ghế cho khách.`, confirmLabel: "Đã nhận tiền" })}>
 							{busy === "mark-paid" ? <Spinner /> : "Đã nhận tiền"}
 						</Button>
 					)}
 					{["pending", "paid", "expired"].includes(o.status) && (
-						<Button variant="outline" disabled={Boolean(busy)} onClick={() => act("cancel", "Đã huỷ đơn", `Huỷ đơn ${o.code}? Ghế sẽ được trả lại.`)}>
+						<Button variant="outline" disabled={Boolean(busy)} onClick={() => act("cancel", "Đã huỷ đơn", { title: `Huỷ đơn ${o.code}?`, message: "Ghế sẽ được trả lại và khách bị gỡ khỏi xe. Không hoàn tác được.", confirmLabel: "Huỷ đơn", cancelLabel: "Giữ đơn", danger: true })}>
 							Huỷ đơn
 						</Button>
 					)}
 					{o.status === "paid" && (
-						<Button variant="outline" disabled={Boolean(busy)} onClick={() => act("refund", "Đã chuyển sang hoàn tiền", `Đánh dấu đã hoàn ${formatVnd(o.totalAmount)} cho khách?`)}>
+						<Button variant="outline" disabled={Boolean(busy)} onClick={() => act("refund", "Đã chuyển sang hoàn tiền", { title: `Đánh dấu đã hoàn ${formatVnd(o.totalAmount)}?`, message: "Chỉ bấm khi đã chuyển trả tiền cho khách. Ghế sẽ được trả lại.", confirmLabel: "Đã hoàn tiền", danger: true })}>
 							Hoàn tiền
 						</Button>
 					)}
@@ -319,7 +320,7 @@ export default function Orders() {
 	}, [q, params, setParams]);
 
 	const query = params.toString();
-	const list = useApi<{ rows: AdminOrderRow[]; total: number; page: number; pageSize: number }>(`/admin/orders?${query}`, { pollMs: 20_000 });
+	const list = useApi<{ rows: AdminOrderRow[]; total: number; page: number; pageSize: number }>(`/admin/orders?${query}`, { pollMs: 60_000 });
 	const setFilter = (k: string, v: string) => {
 		const p = new URLSearchParams(params);
 		if (v) p.set(k, v);

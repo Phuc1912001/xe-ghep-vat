@@ -6,11 +6,15 @@ export interface StaffSession {
 	id: number;
 	role: Exclude<StaffRole, "driver">;
 	name: string;
+	/** Phiên bản phiên đăng nhập, khớp staff.session_version */
+	sv: number;
 }
 
 export interface DriverSession {
 	kind: "driver";
 	runId: number;
+	/** Dấu vân tay PIN lúc đăng nhập */
+	pv: string;
 }
 
 export type AppEnv = {

@@ -40,6 +40,7 @@ function SiteHeader() {
 	const links = [
 		{ to: "/#concerts", label: "Concert" },
 		{ to: "/#pickup", label: "Điểm đón" },
+		{ to: "/huong-dan", label: "Hướng dẫn" },
 	];
 	return (
 		<header
@@ -131,6 +132,9 @@ function SiteFooter() {
 				</div>
 				<div className="flex flex-col gap-1 text-body-sm">
 					<p className="text-label-md">Khách hàng</p>
+					<Link to="/huong-dan" className="text-muted-foreground hover:text-primary">
+						Hướng dẫn đặt xe
+					</Link>
 					<Link to="/tra-cuu" className="text-muted-foreground hover:text-primary">
 						Tra cứu vé
 					</Link>
@@ -195,7 +199,8 @@ export function PublicLayout() {
 	return (
 		<div className="flex min-h-dvh flex-col">
 			<SiteHeader />
-			<main className="flex-1">
+			{/* Cao ít nhất một màn hình: chân trang luôn nằm dưới mép màn hình, dữ liệu tải xong không đẩy nó nhảy */}
+			<main className="min-h-dvh flex-1">
 				<Outlet />
 			</main>
 			<SiteFooter />

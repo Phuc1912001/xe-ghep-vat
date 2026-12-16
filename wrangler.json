@@ -10,8 +10,18 @@
 	"upload_source_maps": true,
 	"assets": {
 		"directory": "./dist/client",
+		"binding": "ASSETS",
 		"not_found_handling": "single-page-application",
-		"run_worker_first": ["/api/*"]
+		"run_worker_first": [
+			"/api/*",
+			"/",
+			"/huong-dan",
+			"/tra-cuu",
+			"/book/*",
+			"!/book/*/thong-tin",
+			"/robots.txt",
+			"/sitemap.xml"
+		]
 	},
 	"durable_objects": {
 		"bindings": [
@@ -29,6 +39,7 @@
 		"BANK_ACCOUNT_NO": "",
 		"BANK_ACCOUNT_NAME": "",
 		"SUPPORT_PHONE": "",
-		"ZALO_URL": ""
+		"ZALO_URL": "",
+		"SITE_URL": ""
 	}
 }

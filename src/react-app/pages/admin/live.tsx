@@ -13,7 +13,7 @@ export default function Live() {
 	const concerts = useApi<AdminConcert[]>("/admin/concerts");
 	const [picked, setPicked] = useState<number | null>(null);
 	const legId = picked ?? (concerts.data ? defaultLegId(concerts.data) : null);
-	const board = useApi<LiveBoard>(legId ? `/admin/live?tripLegId=${legId}` : null, { pollMs: 5000 });
+	const board = useApi<LiveBoard>(legId ? `/admin/live?tripLegId=${legId}` : null, { pollMs: 15_000 });
 	const now = useNow(30_000);
 	const b = board.data;
 	const pct = b && b.total ? b.checkedIn / b.total : 0;

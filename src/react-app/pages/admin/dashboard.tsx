@@ -104,7 +104,7 @@ export function OrdersTable({ rows, onOpen }: { rows: AdminOrderRow[]; onOpen?: 
 export default function Dashboard() {
 	const concerts = useApi<AdminConcert[]>("/admin/concerts");
 	const [concertId, setConcertId] = useState<string>("");
-	const dash = useApi<DashboardData>(`/admin/dashboard${concertId ? `?concertId=${concertId}` : ""}`, { pollMs: 30_000 });
+	const dash = useApi<DashboardData>(`/admin/dashboard${concertId ? `?concertId=${concertId}` : ""}`, { pollMs: 60_000 });
 	const d = dash.data;
 	const [exporting, setExporting] = useState(false);
 	const maxOwner = Math.max(1, ...(d?.byOwner.map((o) => o.revenue) ?? [1]));

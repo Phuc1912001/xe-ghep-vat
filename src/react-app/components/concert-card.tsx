@@ -1,24 +1,14 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { Music } from "lucide-react";
 import { formatDateRange, formatDuration, formatNumber, formatVnd } from "@shared/format";
 import { PRICE_PER_LEG } from "@shared/pricing";
 import type { ConcertSummary } from "@shared/types";
+import { ConcertImage } from "@/components/concert-image";
 import { RollText } from "@/components/home-motion";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { useNow } from "@/hooks/use-now";
 import { cn } from "@/lib/utils";
-
-export function ConcertImage({ concert, className }: { concert: Pick<ConcertSummary, "imageUrl" | "name">; className?: string }) {
-	return concert.imageUrl ? (
-		<img src={concert.imageUrl} alt={concert.name} loading="lazy" className={cn("h-full w-full object-cover", className)} />
-	) : (
-		<div className={cn("flex h-full w-full items-center justify-center bg-gradient-to-br from-primary-soft to-primary-light", className)}>
-			<Music className="size-10 text-primary" />
-		</div>
-	);
-}
 
 export function ConcertCard({ concert }: { concert: ConcertSummary }) {
 	const now = useNow(30_000);

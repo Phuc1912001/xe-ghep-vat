@@ -4,7 +4,7 @@ import { z } from "zod";
 import { normalizePhone } from "@shared/phone";
 import type { CustomerDetail, CustomerRow, ReferralData, StaffDto, VoucherDto } from "@shared/types";
 import { schema, type Db } from "../../db";
-import { requireStaff } from "../../lib/auth";
+import { issueStaffSession, requireStaff } from "../../lib/auth";
 import { HttpError, notFound } from "../../lib/errors";
 import { writeAudit } from "../../lib/orders";
 import { hashPassword } from "../../lib/password";
@@ -268,7 +268,16 @@ export const peopleRoutes = new Hono<AppEnv>()
 		if (id === c.get("staff").id && (body.role !== "admin" || !body.active))
 			throw new HttpError(422, "Không tự khoá hoặc hạ quyền tài khoản của chính mình");
 		try {
-			const [row] = await c.get("db").update(staff).set(body).where(eq(staff.id, id)).returning({ id: staff.id });
+			const db = c.get("db");
+			const [before] = await db.select({ role: staff.role, active: staff.active }).from(staff).where(eq(staff.id, id));
+			if (!before) throw notFound("nhân sự");
+			// Đổi vai trò hay khoá tài khoản: đăng xuất mọi phiên đang mở của người đó
+			const revoke = before.role !== body.role || before.active !== body.active;
+			const [row] = await db
+				.update(staff)
+				.set({ ...body, ...(revoke ? { sessionVersion: sql`${staff.sessionVersion} + 1` } : {}) })
+				.where(eq(staff.id, id))
+				.returning({ id: staff.id });
 			if (!row) throw notFound("nhân sự");
 			return c.json(row);
 		} catch (err) {
@@ -281,9 +290,12 @@ export const peopleRoutes = new Hono<AppEnv>()
 		const [row] = await c
 			.get("db")
 			.update(staff)
-			.set({ passwordHash: await hashPassword(password) })
+			// Đổi mật khẩu thì mọi phiên cũ hết hiệu lực
+			.set({ passwordHash: await hashPassword(password), sessionVersion: sql`${staff.sessionVersion} + 1` })
 			.where(eq(staff.id, Number(c.req.param("id"))))
-			.returning({ id: staff.id });
+			.returning({ id: staff.id, role: staff.role, name: staff.name, sv: staff.sessionVersion });
 		if (!row) throw notFound("nhân sự");
+		// Tự đổi mật khẩu của mình: cấp lại phiên mới để không bị đăng xuất
+		if (row.id === c.get("staff").id) await issueStaffSession(c, { id: row.id, role: row.role as "admin", name: row.name, sv: row.sv });
 		return c.json({ ok: true });
 	});

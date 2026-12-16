@@ -1,8 +1,10 @@
 /** Phần dùng chung của trang quản trị: phiên đăng nhập, bố cục, bảng, panel chi tiết. */
-import { createContext, lazy, Suspense, useContext } from "react";
+import { createContext, lazy, Suspense, useContext, useEffect, useState } from "react";
 import { NavLink } from "react-router";
 import { Dialog as D } from "radix-ui";
 import {
+	Banknote,
+	BookOpen,
 	Bus,
 	LayoutDashboard,
 	Link2,
@@ -19,7 +21,8 @@ import {
 import type { AdminConcert, Me, StaffRole } from "@shared/types";
 import { DIRECTION_LABEL, SHIFT_LABEL } from "@shared/types";
 import { formatDayMonth, formatTime } from "@shared/format";
-import { LogoLockup } from "@/components/brand";
+import { LogoLockup, LogoMark } from "@/components/brand";
+import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 export const MeContext = createContext<{ me: Me; logout: () => void } | null>(null);
@@ -39,6 +42,8 @@ export interface NavItem {
 	short?: string;
 	/** Phím tắt: bấm g rồi phím này */
 	key: string;
+	/** Hiện chấm đỏ đếm số việc */
+	badge?: "money";
 }
 
 export const NAV: NavItem[] = [
@@ -46,21 +51,59 @@ export const NAV: NavItem[] = [
 	{ to: "/admin/concert", key: "c", label: "Concert", icon: Music, roles: ["admin"] },
 	{ to: "/admin/don-hang", key: "d", label: "Đơn hàng", icon: Ticket, roles: ["admin", "sale"], mobile: true },
 	{ to: "/admin/xep-xe", key: "x", label: "Xếp xe", icon: Bus, roles: ["admin"], mobile: true },
+	{ to: "/admin/xu-ly-tien", key: "n", label: "Cần xử lý tiền", short: "Xử lý tiền", icon: Banknote, roles: ["admin"], badge: "money" },
 	{ to: "/admin/diem-danh", key: "i", label: "Điểm danh", icon: UserCheck, roles: ["admin", "sale"] },
 	{ to: "/admin/khach-hang", key: "k", label: "Khách hàng", short: "Khách", icon: Users, roles: ["admin", "sale"], mobile: true },
 	{ to: "/admin/gioi-thieu", key: "l", label: "Link giới thiệu", short: "Giới thiệu", icon: Link2, roles: ["admin", "sale"], mobile: true },
 	{ to: "/admin/ma-giam-gia", key: "m", label: "Mã giảm giá", icon: Tag, roles: ["admin"] },
 	{ to: "/admin/cai-dat", key: "s", label: "Cài đặt", icon: Settings, roles: ["admin"] },
+	{ to: "/admin/huong-dan", key: "h", label: "Hướng dẫn", icon: BookOpen, roles: ["admin", "sale"] },
 ];
 
 const Shortcuts = lazy(() => import("./shortcuts"));
 
 const ROLE_LABEL: Record<StaffRole, string> = { admin: "Quản trị viên", sale: "Nhân viên", driver: "Phụ xe" };
 
+/** Số khoản tiền cần xử lý: hỏi 2 phút một lần khi tab đang mở, khi quay lại tab, và ngay khi trang "Cần xử lý tiền" báo vừa xử lý xong. */
+function useMoneyCount(enabled: boolean) {
+	const [count, setCount] = useState(0);
+	useEffect(() => {
+		if (!enabled) return;
+		let stop = false;
+		const load = () =>
+			api<{ count: number }>("/admin/money/count")
+				.then((r) => !stop && setCount(r.count))
+				.catch(() => undefined);
+		load();
+		// Tab ẩn thì không hỏi (mỗi lần hỏi là một lượt Worker); quay lại tab thì hỏi ngay
+		const timer = setInterval(() => document.visibilityState === "visible" && load(), 120_000);
+		const onVisible = () => document.visibilityState === "visible" && load();
+		window.addEventListener("xgv:money-changed", load);
+		document.addEventListener("visibilitychange", onVisible);
+		return () => {
+			stop = true;
+			clearInterval(timer);
+			window.removeEventListener("xgv:money-changed", load);
+			document.removeEventListener("visibilitychange", onVisible);
+		};
+	}, [enabled]);
+	return count;
+}
+
+function CountDot({ count, className }: { count: number; className?: string }) {
+	return (
+		<span className={cn("flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-label-sm leading-none text-primary-foreground", className)}>
+			{count > 99 ? "99+" : count}
+		</span>
+	);
+}
+
 export function AdminShell({ children }: { children: React.ReactNode }) {
 	const { me, logout } = useMe();
 	const items = NAV.filter((n) => n.roles.includes(me.role));
 	const mobileItems = items.filter((n) => n.mobile).slice(0, 5);
+	const moneyCount = useMoneyCount(me.role === "admin");
+	const badgeOf = (n: NavItem) => (n.badge === "money" ? moneyCount : 0);
 	return (
 		<div className="min-h-dvh bg-muted/40 md:grid md:grid-cols-[240px_1fr]">
 			<Suspense fallback={null}>
@@ -83,7 +126,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 								)
 							}
 						>
-							<n.icon className="size-5" /> {n.label}
+							<n.icon className="size-5" /> <span className="flex-1">{n.label}</span>
+							{badgeOf(n) > 0 && <CountDot count={badgeOf(n)} />}
 						</NavLink>
 					))}
 				</nav>
@@ -106,13 +150,14 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
 			<div className="min-w-0 pb-20 md:pb-0">
 				<header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-border bg-background px-4 md:hidden">
-					<span className="text-headline-sm text-primary">Xe Ghép VAT</span>
+					<span className="flex items-center"><LogoMark className="size-9" /><span className="sr-only">Xe Ghép VAT</span></span>
 					<div className="flex items-center gap-1">
 						{items
 							.filter((n) => !n.mobile)
 							.map((n) => (
-								<NavLink key={n.to} to={n.to} aria-label={n.label} className={({ isActive }) => cn("flex size-10 items-center justify-center rounded-md", isActive ? "bg-primary-soft text-primary" : "text-muted-foreground")}>
+								<NavLink key={n.to} to={n.to} aria-label={n.label} className={({ isActive }) => cn("relative flex size-10 items-center justify-center rounded-md", isActive ? "bg-primary-soft text-primary" : "text-muted-foreground")}>
 									<n.icon className="size-5" />
+									{badgeOf(n) > 0 && <CountDot count={badgeOf(n)} className="absolute -top-0.5 -right-0.5" />}
 								</NavLink>
 							))}
 						<button type="button" onClick={logout} aria-label="Đăng xuất" className="flex size-10 items-center justify-center rounded-md text-muted-foreground">

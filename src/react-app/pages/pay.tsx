@@ -113,30 +113,100 @@ export default function PayPage() {
 	const ticketRef = useRef<HTMLDivElement>(null);
 	const now = useNow(1000);
 
-	// Hỏi trạng thái 3 giây một lần khi còn chờ thanh toán
+	// Biết đã nhận tiền càng sớm càng tốt khi còn chờ thanh toán:
+	// - WebSocket: máy chủ báo ngay lúc webhook payOS/ngân hàng tới;
+	// - quay lại tab (vừa chuyển khoản xong trong app ngân hàng): hỏi lại ngay;
+	// - dự phòng: vẫn hỏi định kỳ (3 giây khi WebSocket không chạy, 10 giây khi đang chạy).
 	useEffect(() => {
 		if (!phone) return;
 		let stop = false;
 		let timer: ReturnType<typeof setTimeout>;
+		let inFlight = false;
+		let again = false;
+		let pending = true;
+		let ws: WebSocket | null = null;
+		let wsTimer: ReturnType<typeof setTimeout>;
+		let ping: ReturnType<typeof setInterval>;
+		let wsRetry = 0;
+
+		const closeWs = () => {
+			clearTimeout(wsTimer);
+			clearInterval(ping);
+			const w = ws;
+			ws = null;
+			w?.close();
+		};
+		const connectWs = () => {
+			if (stop || !pending || ws || !("WebSocket" in window)) return;
+			const proto = location.protocol === "https:" ? "wss" : "ws";
+			const w = new WebSocket(`${proto}://${location.host}/api/orders/${encodeURIComponent(code.toUpperCase())}/ws`);
+			ws = w;
+			w.onopen = () => {
+				wsRetry = 0;
+				ping = setInterval(() => w.readyState === 1 && w.send("ping"), 25_000);
+				tick(); // có thể đã trả tiền trong lúc đang nối
+			};
+			w.onmessage = (e) => {
+				if (e.data !== "pong") tick();
+			};
+			w.onclose = () => {
+				clearInterval(ping);
+				if (ws !== w) return;
+				ws = null;
+				if (!stop && pending) wsTimer = setTimeout(connectWs, Math.min(15_000, 1000 * 2 ** wsRetry++));
+			};
+		};
+
 		const tick = async () => {
+			if (stop) return;
+			if (inFlight) {
+				again = true;
+				return;
+			}
+			inFlight = true;
+			clearTimeout(timer);
 			try {
 				const o = await api<OrderView>("/orders/lookup", { body: { phone, code }, retry: true });
 				if (stop) return;
 				setOrder(o);
 				setError(null);
-				if (prevStatus.current === "pending" && o.status === "paid") celebrate();
+				if (prevStatus.current && prevStatus.current !== "paid" && o.status === "paid") celebrate();
 				prevStatus.current = o.status;
-				if (o.status === "pending") timer = setTimeout(tick, document.visibilityState === "visible" ? 3000 : 10000);
+				// Hết hạn chưa lâu vẫn theo dõi tiếp: tiền chuyển sát giờ có thể về muộn vài phút
+				const lateWindow = o.status === "expired" && Date.now() - new Date(o.holdExpiresAt).getTime() < 2 * 3600_000;
+				pending = o.status === "pending" || lateWindow;
+				if (pending) {
+					connectWs();
+					const live = ws?.readyState === 1;
+					// Kênh WebSocket báo ngay khi tiền về, nên hỏi lại thưa (30 giây) chỉ để dự phòng; chưa nối được thì 5 giây.
+					// Mỗi lần hỏi là một lượt Worker, giữ thưa để ở trong gói miễn phí.
+					timer = setTimeout(tick, document.visibilityState !== "visible" || lateWindow || live ? 30_000 : 5000);
+				} else closeWs();
 			} catch (err) {
 				if (stop) return;
 				setError(errorMessage(err));
 				timer = setTimeout(tick, 5000);
+			} finally {
+				inFlight = false;
+				if (again && !stop) {
+					again = false;
+					if (pending) tick();
+				}
 			}
 		};
+
+		const onVisible = () => {
+			if (document.visibilityState === "visible" && pending) tick();
+		};
+		document.addEventListener("visibilitychange", onVisible);
+		window.addEventListener("focus", onVisible);
 		tick();
 		return () => {
 			stop = true;
 			clearTimeout(timer);
+			closeWs();
+			document.removeEventListener("visibilitychange", onVisible);
+			window.removeEventListener("focus", onVisible);
 		};
 	}, [phone, code]);
 
@@ -189,7 +259,13 @@ export default function PayPage() {
 						<CountdownRing msLeft={msLeft} totalMs={10 * 60_000} />
 					</div>
 
-					{order.payment.qrUrl ? (
+					{order.payment.preparing ? (
+						<div className="mx-auto flex aspect-square w-full max-w-72 flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border bg-muted/50 p-6 text-center">
+							<Spinner className="size-8 text-primary" />
+							<p className="text-label-lg">Đang tạo mã QR…</p>
+							<p className="text-body-sm text-muted-foreground">Mạng hơi chậm, trang tự thử lại. Bạn chờ vài giây nhé.</p>
+						</div>
+					) : order.payment.qrUrl ? (
 						<m.div
 							initial={{ opacity: 0, scale: 0.96 }}
 							animate={{ opacity: 1, scale: 1 }}
@@ -205,6 +281,7 @@ export default function PayPage() {
 						</div>
 					)}
 
+					{!order.payment.preparing && (
 					<div className="divide-y divide-hairline rounded-md border border-border px-3">
 						{order.payment.accountNo && (
 							<>
@@ -222,8 +299,15 @@ export default function PayPage() {
 						<CopyRow label="Số tiền" value={String(order.totalAmount)} display={formatVnd(order.totalAmount)} />
 						<CopyRow label="Nội dung CK" value={order.payment.content} />
 					</div>
-					<p className="text-center text-body-sm text-muted-foreground">
-						Giữ đúng nội dung <b className="text-foreground">{order.payment.content}</b> để hệ thống tự xác nhận
+					)}
+					{!order.payment.preparing && (
+						<p className="text-center text-body-sm text-muted-foreground">
+							Giữ đúng nội dung <b className="text-foreground">{order.payment.content}</b> để hệ thống tự xác nhận
+						</p>
+					)}
+					<p className="rounded-md bg-muted px-3 py-2 text-body-sm text-muted-foreground">
+						Đã chuyển khoản mà mạng chập chờn? <b className="text-foreground">Đừng chuyển lại.</b> Ghi nhớ mã đơn{" "}
+						<b className="text-foreground">{order.code}</b>, trang tự cập nhật khi có mạng, hoặc mở mục Tra cứu vé bằng mã đơn và số điện thoại.
 					</p>
 					{order.payment.qrUrl && (
 						<a href={order.payment.qrUrl} download={`vietqr-${order.code}.png`} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline" })}>
@@ -296,7 +380,7 @@ export default function PayPage() {
 					</h1>
 					<p className="text-body-md text-muted-foreground">
 						{status === "expired"
-							? "Mã QR đã hết hiệu lực. Nếu bạn đã chuyển khoản, hệ thống vẫn ghi nhận khi tiền về; hoặc liên hệ hỗ trợ kèm mã đơn."
+							? `Mã QR đã hết hiệu lực. Nếu bạn đã chuyển khoản trước khi hết giờ, đừng chuyển lại: trang này tự cập nhật khi tiền về (thường vài phút). Quá 30 phút chưa thấy, liên hệ hỗ trợ kèm mã đơn ${order.code}.`
 							: `Mã đơn ${order.code}. Liên hệ hỗ trợ nếu cần.`}
 					</p>
 					<Link to={`/book/${order.concertCode}`} className={cn(buttonVariants(), "w-full")}>
