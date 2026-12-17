@@ -375,6 +375,56 @@ export interface VehicleInput {
 	rentalPrice: number | null;
 }
 
+/** Trang "Theo concert": danh sách concert kèm số khách, số xe. */
+export interface ConcertOverviewRow {
+	id: number;
+	code: string;
+	name: string;
+	venue: string;
+	startDate: string;
+	endDate: string;
+	published: boolean;
+	legs: number;
+	/** Đơn đã thanh toán */
+	orders: number;
+	/** Số khách đã thanh toán */
+	passengers: number;
+	vehicles: number;
+	/** Lượt khách (theo chặng) chưa được xếp xe */
+	unassigned: number;
+}
+
+export interface ConcertViewPassenger extends AssignmentCard {
+	/** Tên từng người đi cùng (khách nhập lúc đặt, có thể trống) */
+	names: string[];
+	checkedIn: boolean;
+}
+
+export interface ConcertViewRun {
+	runId: number;
+	code: string;
+	plate: string;
+	seatType: number;
+	operatorName: string;
+	driverName: string | null;
+	driverPhone: string | null;
+	total: number;
+	checkedIn: number;
+	passengers: ConcertViewPassenger[];
+}
+
+export interface ConcertViewLeg extends TripLegDto {
+	/** Số khách đã thanh toán trên chặng */
+	paid: number;
+	runs: ConcertViewRun[];
+	unassigned: ConcertViewPassenger[];
+}
+
+export interface ConcertView {
+	concert: { id: number; code: string; name: string; venue: string; startDate: string; endDate: string };
+	legs: ConcertViewLeg[];
+}
+
 export interface LiveBoard {
 	tripLeg: TripLegDto & { concertName: string };
 	total: number;

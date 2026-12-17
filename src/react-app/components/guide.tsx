@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 /** Số tròn màu cam, khớp với số đánh dấu trên ảnh. */
 export function Mark({ n }: { n: string | number }) {
 	return (
-		<span className="mx-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-warning align-[-3px] text-[12px] leading-none font-bold text-primary-foreground">
+		<span className="mx-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-warning align-middle text-[12px] leading-none font-bold text-primary-foreground">
 			{n}
 		</span>
 	);

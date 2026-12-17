@@ -181,6 +181,18 @@ export const peopleRoutes = new Hono<AppEnv>()
 		};
 		return c.json(data);
 	})
+	/** Admin tự đặt mã giới thiệu cho chính mình ngay trên trang Link giới thiệu. Nhân viên vẫn nhờ admin đặt. */
+	.put("/referral/code", requireStaff("admin"), async (c) => {
+		const { referralCode } = parse(z.object({ referralCode: staffSchema.shape.referralCode.unwrap() }), await c.req.json());
+		const db = c.get("db");
+		const [dup] = await db
+			.select({ id: staff.id })
+			.from(staff)
+			.where(and(eq(staff.referralCode, referralCode), ne(staff.id, c.get("staff").id)));
+		if (dup) throw new HttpError(409, "Mã này đã có người dùng, chọn mã khác");
+		await db.update(staff).set({ referralCode }).where(eq(staff.id, c.get("staff").id));
+		return c.json({ referralCode });
+	})
 
 	// ---------- Mã giảm giá (admin) ----------
 	.get("/vouchers", requireStaff("admin"), async (c) => {

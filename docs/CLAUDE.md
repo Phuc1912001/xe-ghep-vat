@@ -31,3 +31,12 @@ Khai báo thành biến màu Tailwind (`primary`, `primary-dark`, `primary-light
 - Ưu tiên điện thoại trước (390px), rồi iPad (834px), rồi máy tính (1440px).
 - Không commit `.dev.vars`, `.env` hay bất kỳ mật khẩu / khoá API nào.
 - Mỗi thay đổi bảng dữ liệu phải có file migration Drizzle.
+
+## Luôn cập nhật trang hướng dẫn (quan trọng)
+Có 2 trang hướng dẫn kèm ảnh chụp màn hình: khách hàng (`src/react-app/pages/guide.tsx`, đường dẫn `/huong-dan`) và quản trị (`src/react-app/pages/admin/guide.tsx`, mục Hướng dẫn trong admin).
+Mỗi khi thêm, sửa hay bỏ một tính năng, hoặc đổi chữ trên nút, ô nhập, menu, cách bố trí màn hình, thì trong cùng lần thay đổi đó phải:
+- Sửa nội dung các bước liên quan trong trang hướng dẫn (khách và/hoặc admin). Tính năng mới thì thêm phần hoặc bước mới, kèm vai trò được dùng.
+- Chụp lại ảnh các màn hình đã đổi, lưu dạng `.webp` vào `public/huong-dan/khach/` hoặc `public/huong-dan/admin/`. Số tròn màu cam trên ảnh phải khớp với số trong chữ hướng dẫn.
+- Chạy lại bước tạo `src/react-app/lib/guide-images.ts` (khai báo kích thước ảnh) và xoá ảnh không còn dùng.
+- Ảnh chụp dùng dữ liệu mẫu, không chụp dữ liệu khách thật (tên, SĐT).
+Chưa cập nhật hướng dẫn thì chưa được coi là xong.

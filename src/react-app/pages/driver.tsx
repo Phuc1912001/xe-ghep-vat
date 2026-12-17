@@ -311,7 +311,7 @@ export default function DriverPage() {
 						{DIRECTION_LABEL[view.direction]} {formatTime(view.departAt)}
 					</p>
 					<QRCodeSVG value={checkinUrl} size={Math.min(320, window.innerWidth - 64)} />
-					<p className="text-headline-sm tracking-wider text-primary">{checkinUrl.replace(/^https?:\/\//, "")}</p>
+					<p className="max-w-full text-center text-label-lg tracking-wide break-all text-primary">{checkinUrl.replace(/^https?:\/\//, "")}</p>
 					<p className="max-w-xs text-center text-body-md text-muted-foreground">Khách quét mã bằng camera điện thoại để tự điểm danh</p>
 				</div>
 			)}

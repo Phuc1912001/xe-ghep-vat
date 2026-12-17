@@ -56,7 +56,7 @@ const SECTIONS: GuideSection[] = [
 								Bấm <b>?</b> để mở bảng phím tắt.
 							</li>
 							<li>
-								Bấm <b>g</b> rồi một chữ để chuyển trang: <b>g t</b> Tổng quan, <b>g d</b> Đơn hàng, <b>g x</b> Xếp xe, <b>g k</b> Khách hàng, <b>g h</b>{" "}
+								Bấm <b>g</b> rồi một chữ để chuyển trang: <b>g t</b> Tổng quan, <b>g d</b> Đơn hàng, <b>g o</b> Theo concert, <b>g x</b> Xếp xe, <b>g k</b> Khách hàng, <b>g h</b>{" "}
 								Hướng dẫn…
 							</li>
 							<li>
@@ -74,8 +74,8 @@ const SECTIONS: GuideSection[] = [
 				phone: true,
 				body: (
 					<p>
-						Trên điện thoại, các mục hay dùng nằm ở thanh dưới đáy (Tổng quan, Đơn hàng, Xếp xe, Khách, Giới thiệu); các mục còn lại là biểu tượng trên
-						đầu trang. Bảng rộng thì vuốt ngang để xem hết cột.
+						Trên điện thoại, các mục hay dùng nằm ở thanh dưới đáy (admin: Tổng quan, Đơn hàng, Theo concert, Xếp xe, Khách; nhân viên bán: Tổng quan, Đơn
+						hàng, Khách, Giới thiệu); các mục còn lại là biểu tượng trên đầu trang. Bảng rộng thì vuốt ngang để xem hết cột.
 					</p>
 				),
 			},
@@ -349,6 +349,79 @@ const SECTIONS: GuideSection[] = [
 		],
 	},
 	{
+		id: "theo-concert",
+		title: "Theo concert: xem xe và khách",
+		roles: ADMIN,
+		intro: "Xem nhanh mỗi concert có bao nhiêu xe, mỗi xe chở ai. Trang này chỉ để xem; muốn chuyển khách sang xe khác thì vào mục Xếp xe.",
+		steps: [
+			{
+				title: "Chọn concert",
+				img: "admin/16a-theo-concert",
+				imgAlt: "Danh sách concert trong mục Theo concert",
+				body: (
+					<>
+						<p>
+							Vào mục <Ui>Theo concert</Ui> ở menu. Mỗi thẻ là một concert, ghi tổng số <b>khách</b> và <b>đơn</b> đã thanh toán, và số <b>xe</b> đã thêm.
+							Concert sắp diễn ra nằm trước, concert đã qua bị làm mờ và xếp cuối.
+						</p>
+						<p>
+							Thẻ có nhãn vàng “… lượt chưa xếp xe” nghĩa là còn khách đã trả tiền nhưng chưa có xe. <Mark n={1} /> Bấm vào thẻ để xem các xe của concert đó.
+						</p>
+					</>
+				),
+			},
+			{
+				title: "Xem các xe của concert",
+				img: "admin/16b-theo-concert-xe",
+				imgAlt: "Các xe của một concert, chia theo từng chặng",
+				body: (
+					<>
+						<p>4 ô trên cùng là tổng của cả concert: lượt khách (mỗi chiều tính một lượt), số xe, số khách đã điểm danh, số lượt chưa xếp xe.</p>
+						<p>Bên dưới chia theo từng chặng (ngày, chiều đi/về, ca). Mỗi thẻ xe ghi biển số, loại xe, nhà xe, tài xế, số khách trên số ghế, số khách đã lên xe và các quận đón.</p>
+						<ul>
+							<li>
+								<Mark n={1} /> Bấm vào một xe để xem danh sách khách trên xe đó.
+							</li>
+							<li>
+								<Mark n={2} /> Thẻ vàng <Ui>Chưa xếp xe</Ui>: những khách của chặng chưa có xe. Bấm vào để xem họ là ai, rồi vào mục Xếp xe để đưa lên xe.
+							</li>
+						</ul>
+						<p>
+							Bấm <Ui>Làm mới</Ui> để tải lại số liệu mới nhất (ví dụ khi phụ xe đang điểm danh). Bấm <Ui>Tất cả concert</Ui> hoặc nút quay lại của trình
+							duyệt để về danh sách concert.
+						</p>
+					</>
+				),
+			},
+			{
+				title: "Xem khách trên một xe",
+				img: "admin/16c-theo-concert-khach",
+				imgAlt: "Danh sách khách trên một xe",
+				body: (
+					<>
+						<p>Trên cùng là số khách trên xe, số đã lên xe, số ghế còn trống, tên và số điện thoại tài xế (bấm số để gọi).</p>
+						<ul>
+							<li>
+								Mỗi dòng là một đơn: tên người đặt, số người đi, tên người đi cùng (nếu khách có nhập), số điện thoại (bấm để gọi), điểm đón và mã đơn (bấm
+								để mở đơn).
+							</li>
+							<li>
+								<Mark n={3} /> <Ui>Đã lên xe</Ui> (xanh) hay <Ui>Chưa điểm danh</Ui> (xám) cho biết khách đã điểm danh chưa.
+							</li>
+							<li>
+								<Mark n={2} /> Xe nhiều khách thì gõ tên, số điện thoại, mã đơn hay điểm đón vào ô tìm kiếm để lọc.
+							</li>
+							<li>
+								<Mark n={1} /> <Ui>Mở màn hình phụ xe</Ui>: mở đúng màn hình phụ xe của xe này (cần PIN).
+							</li>
+						</ul>
+						<Tip>Gửi link trang đang xem cho admin khác thì họ mở ra đúng concert, đúng xe đó (cần đăng nhập).</Tip>
+					</>
+				),
+			},
+		],
+	},
+	{
 		id: "xep-xe",
 		title: "Xếp xe",
 		roles: ADMIN,
@@ -399,15 +472,29 @@ const SECTIONS: GuideSection[] = [
 					<>
 						<ul>
 							<li>
-								<Ui>Tự động chia xe</Ui> <Mark n={3} />: hệ thống xếp các đơn chưa có xe vào xe còn chỗ, ưu tiên gom khách <b>cùng quận</b> lên cùng xe. Đơn
-								nhiều khách luôn đi chung một xe.
+								<Ui>Tự động chia xe</Ui> <Mark n={3} />: hệ thống xếp các đơn chưa có xe vào xe còn chỗ, theo thứ tự:
+								<ol className="mt-1 flex flex-col gap-1 [&>li]:list-decimal!">
+									<li>
+										<b>Mỗi quận một xe</b>: quận đông khách được xếp trước, lấy xe vừa cỡ nhất (ví dụ quận có 14 khách thì lấy xe 16 chỗ, không lấy xe 45
+										chỗ nếu còn xe nhỏ).
+									</li>
+									<li>Quận đông hơn một xe thì lấp đầy xe đầu rồi mới sang xe tiếp theo.</li>
+									<li>
+										<b>Thiếu xe</b> (hết xe trống): khách còn lại được ghép vào xe của <b>quận gần nhất</b> còn chỗ, ví dụ Long Biên ghép với Hoàn Kiếm, Hà
+										Đông ghép với Cầu Giấy. Khoảng cách tính theo vị trí các điểm đón trên bản đồ.
+									</li>
+								</ol>
+								Đơn nhiều khách luôn đi chung một xe. Khách đã xếp trước đó giữ nguyên xe.
 							</li>
 							<li>
 								<b>Kéo thả</b> thẻ đơn giữa các cột để chỉnh tay. Trên điện thoại, dùng ô <Ui>Chuyển sang…</Ui> trên thẻ đơn.
 							</li>
 						</ul>
 						<Tip tone="warn">
-							<p>Tự chia bỏ qua những đơn không vừa xe nào; thêm xe rồi bấm lại. Khi kéo tay, để ý số ghế trên đầu cột đừng vượt loại xe.</p>
+							<p>
+								Tự chia bỏ qua những đơn không vừa xe nào; thêm xe rồi bấm lại. Muốn mỗi quận đi riêng một xe thì thuê đủ xe trước khi bấm. Khi kéo tay, để ý
+								số ghế trên đầu cột đừng vượt loại xe.
+							</p>
 						</Tip>
 					</>
 				),
@@ -636,8 +723,29 @@ const SECTIONS: GuideSection[] = [
 	{
 		id: "gioi-thieu",
 		title: "Link giới thiệu và tạo đơn hộ khách",
-		roles: `${ALL} (cần có mã giới thiệu trong Cài đặt)`,
+		roles: ALL,
 		steps: [
+			{
+				title: "Lần đầu: tạo link của bạn",
+				img: "admin/33a-tao-link-gioi-thieu",
+				imgAlt: "Ô tạo mã giới thiệu",
+				body: (
+					<>
+						<p>
+							Link giới thiệu cần một <b>mã giới thiệu</b> riêng cho mỗi người (ví dụ <b>tham</b> thì link là …/?ref=tham). Tài khoản chưa có mã thì trang
+							này chưa có link:
+						</p>
+						<ul>
+							<li>
+								<b>Admin</b>: trang hiện ô <Ui>Tạo link giới thiệu của bạn</Ui>. Gõ mã ngắn (chữ thường không dấu và số, 2–20 ký tự) rồi bấm <Ui>Tạo link</Ui>.
+							</li>
+							<li>
+								<b>Nhân viên bán</b>: nhờ admin đặt mã cho mình trong mục Cài đặt (sửa nhân sự, ô Mã giới thiệu).
+							</li>
+						</ul>
+					</>
+				),
+			},
 			{
 				title: "Lấy link và mã QR của bạn",
 				img: "admin/33-link-gioi-thieu",
@@ -823,7 +931,8 @@ const SECTIONS: GuideSection[] = [
 				body: (
 					<ul>
 						<li>
-							Mở <b>Điểm danh trực tiếp</b> để xem xe nào còn thiếu người.
+							Mở <b>Điểm danh trực tiếp</b> để xem xe nào còn thiếu người. Cần biết một xe cụ thể còn ai chưa lên: vào <b>Theo concert</b>, bấm concert rồi
+							bấm xe đó.
 						</li>
 						<li>Phụ xe gọi khách chưa tới, điểm danh hộ khi cần.</li>
 						<li>

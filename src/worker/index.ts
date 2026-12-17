@@ -10,7 +10,7 @@ import { coreRoutes } from "./routes/admin/core";
 import { orderRoutes } from "./routes/admin/orders";
 import { peopleRoutes } from "./routes/admin/people";
 import { moneyRoutes } from "./routes/admin/money";
-import { liveRoutes, vehicleRoutes } from "./routes/admin/vehicles";
+import { concertViewRoutes, liveRoutes, vehicleRoutes } from "./routes/admin/vehicles";
 import { checkInRoutes, driverRoutes } from "./routes/checkin";
 import { publicRoutes } from "./routes/public";
 import { renderPage, robotsTxt, sitemapXml } from "./routes/seo";
@@ -97,6 +97,7 @@ app.route("/admin", coreRoutes);
 app.route("/admin/orders", orderRoutes);
 app.route("/admin/vehicles", vehicleRoutes);
 app.route("/admin/live", liveRoutes);
+app.route("/admin/by-concert", concertViewRoutes);
 app.route("/admin/money", moneyRoutes);
 app.route("/admin", peopleRoutes);
 

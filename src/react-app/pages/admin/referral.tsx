@@ -7,7 +7,9 @@ import { formatPhone } from "@shared/phone";
 import type { ReferralData } from "@shared/types";
 import { Button } from "@/components/ui/button";
 import { EmptyState, Skeleton } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { useApi } from "@/hooks/use-api";
+import { api, errorMessage } from "@/lib/api";
 import { cn, copyText, zaloLink } from "@/lib/utils";
 import { PageHeader, useMe } from "./shared";
 
@@ -31,6 +33,47 @@ function CopyButton({ text, label = "Sao chép" }: { text: string; label?: strin
 	);
 }
 
+/** Admin chưa có mã: đặt ngay tại đây thay vì phải sang Cài đặt. */
+function SetOwnCode({ suggest, onDone }: { suggest: string; onDone: () => void }) {
+	const [code, setCode] = useState(suggest);
+	const [saving, setSaving] = useState(false);
+	const valid = /^[a-z0-9]{2,20}$/.test(code);
+	return (
+		<form
+			className="mx-auto flex max-w-md flex-col gap-3 rounded-lg border border-border bg-background p-5"
+			onSubmit={async (e) => {
+				e.preventDefault();
+				setSaving(true);
+				try {
+					await api("/admin/referral/code", { method: "PUT", body: { referralCode: code } });
+					toast.success("Đã tạo link giới thiệu");
+					onDone();
+				} catch (err) {
+					toast.error(errorMessage(err));
+				} finally {
+					setSaving(false);
+				}
+			}}
+		>
+			<h2 className="text-headline-sm">Tạo link giới thiệu của bạn</h2>
+			<p className="text-body-sm text-muted-foreground">
+				Tài khoản của bạn chưa có mã giới thiệu nên chưa có link. Đặt một mã ngắn (chữ thường không dấu và số), link sẽ có dạng{" "}
+				<span className="text-foreground">{window.location.host}/?ref={code || "ma"}</span>.
+			</p>
+			<Input
+				aria-label="Mã giới thiệu"
+				value={code}
+				maxLength={20}
+				onChange={(e) => setCode(e.target.value.toLowerCase().replace(/[^a-z0-9]/g, ""))}
+				placeholder="vd: admin"
+			/>
+			<Button type="submit" disabled={!valid || saving}>
+				{saving ? "Đang lưu…" : "Tạo link"}
+			</Button>
+		</form>
+	);
+}
+
 export default function Referral() {
 	const { me } = useMe();
 	const r = useApi<ReferralData>("/admin/referral");
@@ -46,7 +89,20 @@ export default function Referral() {
 			{!d ? (
 				<Skeleton className="h-64 w-full" />
 			) : !ref ? (
-				<EmptyState title="Bạn chưa có mã giới thiệu">Nhờ quản trị viên đặt mã giới thiệu cho tài khoản của bạn trong mục Cài đặt.</EmptyState>
+				me.role === "admin" ? (
+					<SetOwnCode
+						suggest={me.name
+							.normalize("NFD")
+							.replace(/[\u0300-\u036f]/g, "")
+							.replace(/đ/gi, "d")
+							.toLowerCase()
+							.replace(/[^a-z0-9]/g, "")
+							.slice(0, 20)}
+						onDone={r.reload}
+					/>
+				) : (
+					<EmptyState title="Bạn chưa có mã giới thiệu">Nhờ quản trị viên đặt mã giới thiệu cho tài khoản của bạn trong mục Cài đặt.</EmptyState>
+				)
 			) : (
 				<div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
 					<div className="flex min-w-0 flex-col gap-6">

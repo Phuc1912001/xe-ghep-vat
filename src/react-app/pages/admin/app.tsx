@@ -12,6 +12,7 @@ const Dashboard = lazy(() => import("./dashboard"));
 const Concerts = lazy(() => import("./concerts"));
 const Orders = lazy(() => import("./orders"));
 const Vehicles = lazy(() => import("./vehicles"));
+const ByConcert = lazy(() => import("./by-concert"));
 const Live = lazy(() => import("./live"));
 const Customers = lazy(() => import("./customers"));
 const Referral = lazy(() => import("./referral"));
@@ -71,6 +72,7 @@ const PAGES: Record<string, React.ComponentType> = {
 	"/admin": Dashboard,
 	"/admin/concert": Concerts,
 	"/admin/don-hang": Orders,
+	"/admin/theo-concert": ByConcert,
 	"/admin/xep-xe": Vehicles,
 	"/admin/xu-ly-tien": MoneyIssues,
 	"/admin/huong-dan": AdminGuide,

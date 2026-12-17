@@ -7,6 +7,7 @@ import {
 	BookOpen,
 	Bus,
 	LayoutDashboard,
+	Layers,
 	Link2,
 	LogOut,
 	Music,
@@ -50,6 +51,7 @@ export const NAV: NavItem[] = [
 	{ to: "/admin", key: "t", label: "Tổng quan", icon: LayoutDashboard, roles: ["admin", "sale"], mobile: true },
 	{ to: "/admin/concert", key: "c", label: "Concert", icon: Music, roles: ["admin"] },
 	{ to: "/admin/don-hang", key: "d", label: "Đơn hàng", icon: Ticket, roles: ["admin", "sale"], mobile: true },
+	{ to: "/admin/theo-concert", key: "o", label: "Theo concert", short: "Theo concert", icon: Layers, roles: ["admin"], mobile: true },
 	{ to: "/admin/xep-xe", key: "x", label: "Xếp xe", icon: Bus, roles: ["admin"], mobile: true },
 	{ to: "/admin/xu-ly-tien", key: "n", label: "Cần xử lý tiền", short: "Xử lý tiền", icon: Banknote, roles: ["admin"], badge: "money" },
 	{ to: "/admin/diem-danh", key: "i", label: "Điểm danh", icon: UserCheck, roles: ["admin", "sale"] },
@@ -102,6 +104,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 	const { me, logout } = useMe();
 	const items = NAV.filter((n) => n.roles.includes(me.role));
 	const mobileItems = items.filter((n) => n.mobile).slice(0, 5);
+	// Mục không vừa thanh dưới đáy thì lên thanh trên cùng (điện thoại)
+	const topItems = items.filter((n) => !mobileItems.includes(n));
 	const moneyCount = useMoneyCount(me.role === "admin");
 	const badgeOf = (n: NavItem) => (n.badge === "money" ? moneyCount : 0);
 	return (
@@ -151,16 +155,14 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 			<div className="min-w-0 pb-20 md:pb-0">
 				<header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-border bg-background px-4 md:hidden">
 					<span className="flex items-center"><LogoMark className="size-9" /><span className="sr-only">Xe Ghép VAT</span></span>
-					<div className="flex items-center gap-1">
-						{items
-							.filter((n) => !n.mobile)
-							.map((n) => (
-								<NavLink key={n.to} to={n.to} aria-label={n.label} className={({ isActive }) => cn("relative flex size-10 items-center justify-center rounded-md", isActive ? "bg-primary-soft text-primary" : "text-muted-foreground")}>
-									<n.icon className="size-5" />
-									{badgeOf(n) > 0 && <CountDot count={badgeOf(n)} className="absolute -top-0.5 -right-0.5" />}
-								</NavLink>
-							))}
-						<button type="button" onClick={logout} aria-label="Đăng xuất" className="flex size-10 items-center justify-center rounded-md text-muted-foreground">
+					<div className="flex items-center gap-0.5">
+						{topItems.map((n) => (
+							<NavLink key={n.to} to={n.to} aria-label={n.label} className={({ isActive }) => cn("relative flex size-9 items-center justify-center rounded-md", isActive ? "bg-primary-soft text-primary" : "text-muted-foreground")}>
+								<n.icon className="size-5" />
+								{badgeOf(n) > 0 && <CountDot count={badgeOf(n)} className="absolute -top-0.5 -right-0.5" />}
+							</NavLink>
+						))}
+						<button type="button" onClick={logout} aria-label="Đăng xuất" className="flex size-9 items-center justify-center rounded-md text-muted-foreground">
 							<LogOut className="size-5" />
 						</button>
 					</div>

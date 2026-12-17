@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
-import type { AssignmentCard, LiveBoard, VehicleBoard } from "@shared/types";
+import type { AssignmentCard, ConcertOverviewRow, ConcertView, ConcertViewPassenger, LiveBoard, VehicleBoard } from "@shared/types";
 import { schema, type Db } from "../../db";
 import { requireStaff } from "../../lib/auth";
 import { newCheckInCode, newPin } from "../../lib/codes";
@@ -9,10 +9,11 @@ import { vehicleLive } from "../../lib/durable";
 import { HttpError, notFound } from "../../lib/errors";
 import { bookedByLeg, writeAudit } from "../../lib/orders";
 import { hashPassword } from "../../lib/password";
+import { districtCenters, planSeating } from "../../lib/seating";
 import type { AppEnv } from "../../types";
 import { parse } from "../public";
 
-const { checkIns, concerts, customers, orderLegs, orders, pickupPoints, seatAssignments, tripLegs, vehicleRuns, vehicles } =
+const { checkIns, concerts, customers, orderLegs, orders, passengers, pickupPoints, seatAssignments, tripLegs, vehicleRuns, vehicles } =
 	schema;
 
 const SEAT_TYPES = [45, 29, 16] as const;
@@ -247,21 +248,157 @@ export const vehicleRoutes = new Hono<AppEnv>()
 		}));
 		const pending = cards
 			.filter((x) => !x.runId)
-			.sort((a, b) => a.pickupDistrict.localeCompare(b.pickupDistrict) || b.passengerCount - a.passengerCount);
-		const inserts: { orderLegId: number; vehicleRunId: number; seatCount: number }[] = [];
-		for (const card of pending) {
-			const fits = state.filter((s) => s.free >= card.passengerCount);
-			if (!fits.length) continue;
-			const target =
-				fits.filter((s) => s.districts.has(card.pickupDistrict)).sort((a, b) => a.free - b.free)[0] ??
-				fits.sort((a, b) => b.free - a.free)[0];
-			target.free -= card.passengerCount;
-			target.districts.add(card.pickupDistrict);
-			inserts.push({ orderLegId: card.orderLegId, vehicleRunId: target.runId, seatCount: card.passengerCount });
-		}
+			.map((x) => ({ orderLegId: x.orderLegId, passengerCount: x.passengerCount, district: x.pickupDistrict }));
+		const points = await db.select({ district: pickupPoints.district, lat: pickupPoints.lat, lng: pickupPoints.lng }).from(pickupPoints);
+		const inserts = planSeating(pending, state, districtCenters(points));
 		if (inserts.length) await db.insert(seatAssignments).values(inserts).onConflictDoNothing();
 		const left = pending.length - inserts.length;
 		return c.json({ assigned: inserts.length, left });
+	});
+
+/** Xem theo concert: concert → các chặng → từng xe → khách trên xe. Chỉ đọc. */
+export const concertViewRoutes = new Hono<AppEnv>()
+	.use("*", requireStaff("admin"))
+
+	.get("/", async (c) => {
+		const rows = await c
+			.get("db")
+			.select({
+				id: concerts.id,
+				code: concerts.code,
+				name: concerts.name,
+				venue: concerts.venue,
+				startDate: concerts.startDate,
+				endDate: concerts.endDate,
+				published: concerts.published,
+				legs: sql<number>`(select count(*)::int from trip_legs tl where tl.concert_id = concerts.id)`,
+				orders: sql<number>`(select count(*)::int from orders o where o.concert_id = concerts.id and o.status = 'paid')`,
+				passengers: sql<number>`(select coalesce(sum(o.passenger_count), 0)::int from orders o where o.concert_id = concerts.id and o.status = 'paid')`,
+				vehicles: sql<number>`(select count(*)::int from vehicle_runs vr join trip_legs tl on tl.id = vr.trip_leg_id where tl.concert_id = concerts.id)`,
+				unassigned: sql<number>`(select coalesce(sum(o.passenger_count), 0)::int from order_legs ol
+					join orders o on o.id = ol.order_id
+					join trip_legs tl on tl.id = ol.trip_leg_id
+					where tl.concert_id = concerts.id and o.status = 'paid'
+					and not exists (select 1 from seat_assignments sa where sa.order_leg_id = ol.id))`,
+			})
+			.from(concerts)
+			.orderBy(sql`${concerts.endDate} < (now() at time zone 'Asia/Ho_Chi_Minh')::date`, asc(concerts.startDate));
+		return c.json(rows satisfies ConcertOverviewRow[]);
+	})
+
+	.get("/:id", async (c) => {
+		const db = c.get("db");
+		const id = Number(c.req.param("id"));
+		const [concert] = await db
+			.select({
+				id: concerts.id,
+				code: concerts.code,
+				name: concerts.name,
+				venue: concerts.venue,
+				startDate: concerts.startDate,
+				endDate: concerts.endDate,
+			})
+			.from(concerts)
+			.where(eq(concerts.id, id));
+		if (!concert) throw notFound("concert");
+		const legs = await db.select().from(tripLegs).where(eq(tripLegs.concertId, id)).orderBy(asc(tripLegs.departAt));
+		const legIds = legs.map((l) => l.id);
+		if (!legIds.length) return c.json({ concert, legs: [] } satisfies ConcertView);
+
+		const [cards, runs, booked] = await Promise.all([
+			db
+				.select({
+					tripLegId: orderLegs.tripLegId,
+					orderLegId: orderLegs.id,
+					orderId: orders.id,
+					orderCode: orders.code,
+					customerName: customers.name,
+					customerPhone: customers.phone,
+					passengerCount: orders.passengerCount,
+					pickupName: pickupPoints.name,
+					pickupDistrict: pickupPoints.district,
+					runId: seatAssignments.vehicleRunId,
+				})
+				.from(orderLegs)
+				.innerJoin(orders, eq(orders.id, orderLegs.orderId))
+				.innerJoin(customers, eq(customers.id, orders.customerId))
+				.innerJoin(pickupPoints, eq(pickupPoints.id, orderLegs.pickupPointId))
+				.leftJoin(seatAssignments, eq(seatAssignments.orderLegId, orderLegs.id))
+				.where(and(inArray(orderLegs.tripLegId, legIds), eq(orders.status, "paid")))
+				.orderBy(asc(pickupPoints.district), asc(pickupPoints.name), asc(customers.name)),
+			db
+				.select({ run: vehicleRuns, vehicle: vehicles })
+				.from(vehicleRuns)
+				.innerJoin(vehicles, eq(vehicles.id, vehicleRuns.vehicleId))
+				.where(inArray(vehicleRuns.tripLegId, legIds))
+				.orderBy(asc(vehicleRuns.id)),
+			bookedByLeg(db, legIds),
+		]);
+		const orderIds = [...new Set(cards.map((x) => x.orderId))];
+		const runIds = runs.map((r) => r.run.id);
+		const [names, checks] = await Promise.all([
+			orderIds.length
+				? db
+						.select({ orderId: passengers.orderId, name: passengers.name })
+						.from(passengers)
+						.where(inArray(passengers.orderId, orderIds))
+						.orderBy(asc(passengers.id))
+				: [],
+			runIds.length
+				? db
+						.select({ runId: checkIns.vehicleRunId, orderId: checkIns.orderId })
+						.from(checkIns)
+						.where(inArray(checkIns.vehicleRunId, runIds))
+				: [],
+		]);
+		const namesOf = new Map<number, string[]>();
+		for (const n of names) if (n.name?.trim()) namesOf.set(n.orderId, [...(namesOf.get(n.orderId) ?? []), n.name.trim()]);
+		// Điểm danh tính theo chặng: khách lên nhầm xe khác cùng chặng vẫn là đã có mặt
+		const legOfRun = new Map(runs.map((r) => [r.run.id, r.run.tripLegId]));
+		const checked = new Set(checks.map((x) => `${legOfRun.get(x.runId)}:${x.orderId}`));
+		const toPassenger = ({ runId: _r, tripLegId, ...x }: (typeof cards)[number]): ConcertViewPassenger => ({
+			...x,
+			names: namesOf.get(x.orderId) ?? [],
+			checkedIn: checked.has(`${tripLegId}:${x.orderId}`),
+		});
+		const sum = (list: ConcertViewPassenger[], only?: boolean) =>
+			list.reduce((s, x) => s + (only === undefined || x.checkedIn === only ? x.passengerCount : 0), 0);
+
+		const view: ConcertView = {
+			concert,
+			legs: legs.map((l) => {
+				const mine = cards.filter((x) => x.tripLegId === l.id);
+				return {
+					id: l.id,
+					dayNumber: l.dayNumber,
+					direction: l.direction,
+					shift: l.shift,
+					departAt: l.departAt.toISOString(),
+					capacity: l.capacity,
+					remaining: Math.max(0, l.capacity - (booked.get(l.id) ?? 0)),
+					paid: mine.reduce((s, x) => s + x.passengerCount, 0),
+					unassigned: mine.filter((x) => !x.runId).map(toPassenger),
+					runs: runs
+						.filter((r) => r.run.tripLegId === l.id)
+						.map(({ run, vehicle }) => {
+							const list = mine.filter((x) => x.runId === run.id).map(toPassenger);
+							return {
+								runId: run.id,
+								code: run.checkInCode,
+								plate: vehicle.plate,
+								seatType: vehicle.seatType,
+								operatorName: vehicle.operatorName,
+								driverName: vehicle.driverName,
+								driverPhone: vehicle.driverPhone,
+								total: sum(list),
+								checkedIn: sum(list, true),
+								passengers: list,
+							};
+						}),
+				};
+			}),
+		};
+		return c.json(view);
 	});
 
 /** Điểm danh trực tiếp: mọi xe của một chặng trên một màn hình. */
